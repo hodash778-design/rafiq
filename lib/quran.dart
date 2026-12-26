@@ -63,13 +63,27 @@ class SurahPage extends StatelessWidget {
           if (id != 1 && id != 9)
             const Text('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
                 style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 24)),
-          SelectableText(
-            verses.map((v) => '${v['text']} ﴿${v['id']}﴾').join(' '),
-            textAlign: TextAlign.justify,
-            style: const TextStyle(fontFamily: 'AmiriQuran', fontSize: 26, height: 2.4),
+          FutureBuilder<List?>(
+            future: translation(),
+            builder: (context, snap) => Column(children: [
+              for (var i = 0; i < verses.length; i++) ...[
+                SelectableText('${verses[i]['text']} ﴿${verses[i]['id']}﴾',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontFamily: 'AmiriQuran', fontSize: 26, height: 2.2)),
+                if (snap.data != null)
+                  Text('${snap.data![id - 1]['verses'][i]['translation']}',
+                      textDirection: ['ur', 'tf'].contains(prefs.getString('lang')) ? TextDirection.rtl : TextDirection.ltr),
+              ]
+            ]),
           ),
         ]),
       ),
     );
   }
+}
+
+Future<List?> translation() async {
+  final l = prefs.getString('lang') ?? 'ar';
+  if (l == 'ar') return null;
+  return jsonDecode(await rootBundle.loadString('assets/quran_$l.json')) as List;
 }

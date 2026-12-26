@@ -11,7 +11,27 @@ jobs:
         with: {channel: stable}
       - run: flutter create --platforms=android --project-name rafiq_al_muslim .
       - run: rm -rf test
-      - run: sed -i 's|<application|<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/><uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <application|; s|android:label="[^"]*"|android:label="رفيق المسلم"|' android/app/src/main/AndroidManifest.xml
+      - run: for f in android/app/src/main/res/mipmap-*/ic_launcher.png; do cp assets/icon.png "$f"; done
+      - name: Sounds
+        run: |
+          r=android/app/src/main/res/raw
+          mkdir -p $r && cp sounds/*.mp3 $r/
+          echo '<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/*"/>' > $r/keep.xml
+      - name: Android setup
+        run: |
+          python3 - <<'PY'
+          import re
+          p='android/app/src/main/AndroidManifest.xml'
+          s=open(p,encoding='utf-8').read()
+          perms=''.join(f'<uses-permission android:name="android.permission.{n}"/>\n' for n in ['ACCESS_COARSE_LOCATION','ACCESS_FINE_LOCATION','POST_NOTIFICATIONS','RECEIVE_BOOT_COMPLETED','INTERNET','USE_EXACT_ALARM','SCHEDULE_EXACT_ALARM'])
+          pre='com.dexterous.flutterlocalnotifications.'
+          rec=f'<receiver android:exported="false" android:name="{pre}ScheduledNotificationReceiver"/>\n<receiver android:exported="false" android:name="{pre}ScheduledNotificationBootReceiver"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>\n'
+          s=s.replace('<application',perms+'<application',1).replace('</application>',rec+'</application>')
+          s=re.sub('android:label="[^"]*"','android:label="رفيق المسلم"',s)
+          open(p,'w',encoding='utf-8').write(s)
+          open('android/app/build.gradle.kts','a').write('\nandroid { compileOptions { isCoreLibraryDesugaringEnabled = true } }\ndependencies { coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4") }\n')
+          open('android/app/proguard-rules.pro','a').write('-keepattributes Signature\n-keep class com.dexterous.** { *; }\n-keep class * extends com.google.gson.reflect.TypeToken\n')
+          PY
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4

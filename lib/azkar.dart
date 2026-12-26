@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'main.dart';
+import 'library.dart';
 
 Iterable<Map> flatten(dynamic x) sync* {
   if (x is List) {
@@ -60,6 +61,8 @@ class _ZekrPageState extends State<ZekrPage> {
                 Text('${widget.items[i]['zekr']}',
                     style: const TextStyle(fontSize: 20, height: 2)),
                 Text('${widget.items[i]['reference'] ?? ''}'),
+                Text(grade('${widget.items[i]['reference'] ?? ''}'), style: const TextStyle(color: Color(0xFFC9A23F))),
+                FavButton('${widget.items[i]['zekr']}'),
                 FilledButton(
                   onPressed: left[i] > 0 ? () => setState(() => left[i]--) : null,
                   child: Text(left[i] > 0 ? 'المتبقي ${left[i]}' : 'تم'),

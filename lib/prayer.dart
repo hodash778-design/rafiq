@@ -2,6 +2,7 @@ import 'package:adhan/adhan.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'main.dart';
+import 'compass.dart';
 
 class PrayerPage extends StatefulWidget {
   const PrayerPage({super.key});
@@ -66,6 +67,9 @@ class _PrayerState extends State<PrayerPage> {
         ));
       }
       rows.add(Text('اتجاه القبلة: ${Qibla(place).direction.round()}° من الشمال'));
+      rows.add(FilledButton(
+          onPressed: () => open(context, CompassPage(Qibla(place).direction)),
+          child: const Text('افتح بوصلة القبلة')));
     }
     return Scaffold(
       appBar: AppBar(title: const Text('مواقيت الصلاة')),
