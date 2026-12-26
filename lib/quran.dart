@@ -1,0 +1,75 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'main.dart';
+
+class SurahList extends StatefulWidget {
+  const SurahList({super.key});
+  @override
+  State<SurahList> createState() => _SurahListState();
+}
+
+class _SurahListState extends State<SurahList> {
+  final data = rootBundle.loadString('assets/quran.json').then((s) => jsonDecode(s) as List);
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('القرآن الكريم')),
+        body: FutureBuilder<List>(
+          future: data,
+          builder: (context, snap) {
+            if (snap.hasError) return const Center(child: Text('تعذر تحميل المصحف'));
+            if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+            final all = snap.data!;
+            final last = prefs.getInt('last');
+            void go(int i) {
+              prefs.setInt('last', i);
+              open(context, SurahPage(all[i]));
+              setState(() {});
+            }
+            return Column(children: [
+              if (last != null)
+                TextButton(
+                    onPressed: () => go(last),
+                    child: Text('متابعة: سورة ${all[last]['name']}')),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: all.length,
+                  itemBuilder: (_, i) => ListTile(
+                    leading: Text('${i + 1}'),
+                    title: Text('سورة ${all[i]['name']}'),
+                    subtitle: Text('${(all[i]['verses'] as List).length} آية'),
+                    onTap: () => go(i),
+                  ),
+                ),
+              ),
+            ]);
+          },
+        ),
+      );
+}
+
+class SurahPage extends StatelessWidget {
+  final dynamic surah;
+  const SurahPage(this.surah, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final verses = surah['verses'] as List;
+    final id = surah['id'] as int;
+    return Scaffold(
+      appBar: AppBar(title: Text('سورة ${surah['name']}')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(children: [
+          if (id != 1 && id != 9)
+            const Text('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
+                style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 24)),
+          SelectableText(
+            verses.map((v) => '${v['text']} ﴿${v['id']}﴾').join(' '),
+            textAlign: TextAlign.justify,
+            style: const TextStyle(fontFamily: 'AmiriQuran', fontSize: 26, height: 2.4),
+          ),
+        ]),
+      ),
+    );
+  }
+}
