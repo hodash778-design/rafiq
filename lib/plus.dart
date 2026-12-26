@@ -8,7 +8,7 @@ import 'more.dart';
 import 'pro.dart';
 
 // ضع هنا Web API Key من مشروع Firebase لتفعيل الدخول بالبريد
-const firebaseKey = '';
+const firebaseKey = 'AIzaSyAhRUoZP8flH2LWp3XD4dn3jMmjMDUaPmM';
 
 String bare(String s) => s.replaceAll(RegExp('[\u064B-\u065F\u0670\u0640]'), '').replaceAll(RegExp('[أإآٱ]'), 'ا');
 
