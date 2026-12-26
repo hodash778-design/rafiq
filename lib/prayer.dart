@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'main.dart';
 import 'compass.dart';
+import 'adhan_alerts.dart';
 
 class PrayerPage extends StatefulWidget {
   const PrayerPage({super.key});
@@ -39,6 +40,13 @@ class _PrayerState extends State<PrayerPage> {
     }
   }
 
+  Future<void> shift(String name, int by) async {
+    await prefs.setInt('adj_$name', (prefs.getInt('adj_$name') ?? 0) + by);
+    await prefs.remove('adhanAt');
+    if (prefs.getBool('adhan') ?? false) await scheduleAdhan(true);
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final lat = prefs.getDouble('lat'), lng = prefs.getDouble('lng');
@@ -63,7 +71,15 @@ class _PrayerState extends State<PrayerPage> {
       for (final e in times.entries) {
         rows.add(ListTile(
           title: Text(e.key),
-          trailing: Text(TimeOfDay.fromDateTime(e.value.toLocal()).format(context)),
+          subtitle: voices.containsKey(e.key)
+              ? Row(children: [
+                  IconButton(icon: const Icon(Icons.remove), onPressed: () => shift(e.key, -1)),
+                  Text('${prefs.getInt('adj_${e.key}') ?? 0} د'),
+                  IconButton(icon: const Icon(Icons.add), onPressed: () => shift(e.key, 1)),
+                  TextButton(onPressed: () => testAdhan(e.key), child: const Text('جرّب الأذان')),
+                ])
+              : null,
+          trailing: Text(TimeOfDay.fromDateTime(adjusted(e.key, e.value).toLocal()).format(context), style: const TextStyle(fontSize: 18)),
         ));
       }
       rows.add(Text('اتجاه القبلة: ${Qibla(place).direction.round()}° من الشمال'));

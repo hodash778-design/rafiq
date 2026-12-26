@@ -44,7 +44,7 @@ class HadithPage extends StatelessWidget {
   Widget build(BuildContext context) => page(
       t(5),
       ListView(children: [
-        for (final (name, file) in [('الأربعون النووية', 'nawawi'), ('صحيح البخاري', 'bukhari'), ('صحيح مسلم', 'muslim'), ('سنن أبي داود', 'abudawud'), ('جامع الترمذي', 'tirmidhi'), ('سنن النسائي', 'nasai'), ('سنن ابن ماجه', 'ibnmajah'), ('موطأ مالك', 'malik')])
+        for (final (name, file) in [('الأربعون النووية', 'nawawi'), ('صحيح البخاري', 'bukhari'), ('صحيح مسلم', 'muslim'), ('مسند أحمد (مختارات)', 'ahmad'), ('رياض الصالحين', 'riyad'), ('الأدب المفرد', 'adab'), ('سنن أبي داود', 'abudawud'), ('جامع الترمذي', 'tirmidhi'), ('سنن النسائي', 'nasai'), ('سنن ابن ماجه', 'ibnmajah'), ('موطأ مالك', 'malik')])
           ListTile(title: Text(name), onTap: () => open(context, HadithBook(name, file))),
       ]));
 }

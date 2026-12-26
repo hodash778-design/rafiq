@@ -47,7 +47,8 @@ Future<bool> scheduleAdhan(bool on) async {
       for (final (name, time) in [('الفجر', t.fajr), ('الظهر', t.dhuhr), ('العصر', t.asr), ('المغرب', t.maghrib), ('العشاء', t.isha)]) {
         final slot = id++;
         final n = voices[name]!;
-        if (time.isAfter(now)) await at(slot, time, 'حان وقت صلاة $name', 'حي على الصلاة', 'azan$n', 'adhan$n');
+        final due = adjusted(name, time);
+        if (due.isAfter(now)) await at(slot, due, 'حان وقت صلاة $name', 'حي على الصلاة', 'azan$n', 'adhan$n');
       }
     }
   }
@@ -72,4 +73,14 @@ Future<void> scheduleFriday() async {
     }
     await at(id, time, 'سورة الكهف والصلاة على النبي ﷺ', 'أكثروا من الصلاة على النبي ليلة الجمعة ويومها', 'friday', null, DateTimeComponents.dayOfWeekAndTime);
   }
+}
+
+DateTime adjusted(String name, DateTime t) => t.add(Duration(minutes: prefs.getInt('adj_$name') ?? 0));
+
+Future<void> testAdhan(String name) async {
+  await initNotes();
+  await allowed();
+  final n = voices[name]!;
+  await notes.show(900 + n, 'تجربة أذان $name', 'اسحب الإشعار للإيقاف',
+      NotificationDetails(android: AndroidNotificationDetails('azan$n', 'azan$n', importance: Importance.max, priority: Priority.max, sound: RawResourceAndroidNotificationSound('adhan$n'))));
 }

@@ -70,6 +70,15 @@ class _RafiqState extends State<Rafiq> {
     final p = (prefs.getInt('page') ?? 0) + 1;
     Widget? go;
     String a;
+    final words = q.split(' ').where((w) => w.length > 2 && !['ما', 'هو', 'حكم', 'ايه', 'كيف'].contains(w)).toList();
+    final hit = Ahkam.topics.entries.where((e) => words.any((w) => bare(e.key).contains(w.startsWith('ال') ? w.substring(2) : w))).toList();
+    if (!has(['وصلت', 'فاضل']) && hit.isNotEmpty) {
+      setState(() {
+        answer = '${hit.first.key}\n\n${hit.first.value}';
+        target = const Ahkam();
+      });
+      return;
+    }
     if (has(['وصلت', 'فاضل', 'ختم', 'ورد'])) {
       final wirds = prefs.getStringList('wirds') ?? [];
       a = 'في المصحف: صفحة $p، وفاضل ${604 - p} صفحة.';
@@ -135,11 +144,17 @@ class _LoginState extends State<Login> {
       final res = await req.close();
       final data = jsonDecode(await res.transform(utf8.decoder).join());
       if (res.statusCode != 200) {
-        m = 'لم تتم العملية: ${data['error']['message']}';
+        final code = '${data['error']['message']}';
+        m = code.contains('INVALID_LOGIN') ? 'البريد أو كلمة السر غير صحيحة. لو أول مرة اضغط «حساب جديد».'
+            : code.contains('EMAIL_EXISTS') ? 'البريد مسجل بالفعل، اضغط «دخول» أو «نسيت كلمة السر».'
+            : code.contains('WEAK_PASSWORD') ? 'كلمة السر 6 حروف على الأقل.'
+            : code.contains('OPERATION_NOT_ALLOWED') ? 'فعّل Email/Password في Firebase.'
+            : 'لم تتم العملية: $code';
       } else if (action == 'sendOobCode') {
         m = 'أرسلنا رابطًا إلى بريدك';
       } else {
         await prefs.setString('email', data['email']);
+        await prefs.setString('refresh', data['refreshToken']);
         m = 'تم الدخول';
       }
     } catch (_) {
@@ -165,7 +180,7 @@ class _LoginState extends State<Login> {
         ListView(padding: const EdgeInsets.all(16), children: [
           if (user != null) ...[
             Text('مسجل باسم $user'),
-            TextButton(onPressed: () async { await prefs.remove('email'); setState(() {}); }, child: const Text('تسجيل الخروج')),
+            TextButton(onPressed: () async { await prefs.remove('email'); await prefs.remove('refresh'); setState(() {}); }, child: const Text('تسجيل الخروج')),
           ] else ...[
             TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'البريد')),
             TextField(controller: pass, obscureText: true, decoration: const InputDecoration(labelText: 'كلمة السر')),

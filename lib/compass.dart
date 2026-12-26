@@ -58,9 +58,18 @@ class _CompassState extends State<CompassPage> {
           else if (!ready)
             const CircularProgressIndicator()
           else
-            Transform.rotate(
-                angle: diff * pi / 180,
-                child: Icon(Icons.navigation, size: 220, color: ok ? Colors.green : const Color(0xFFC9A23F))),
+            Container(
+                width: 280,
+                height: 280,
+                decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const RadialGradient(colors: [Color(0xFFFFF4D0), Color(0xFFD4AF5A)]),
+                    border: Border.all(color: ok ? Colors.green : const Color(0xFF8A6D24), width: 10)),
+                child: Stack(alignment: Alignment.center, children: [
+                  for (final (label, angle) in [('ش', 0.0), ('ق', 90.0), ('ج', 180.0), ('غ', 270.0)])
+                    Transform.rotate(angle: (angle - atan2(y, x) * 180 / pi) * pi / 180, child: Align(alignment: const Alignment(0, -.62), child: Text(label, style: const TextStyle(color: Colors.black87, fontSize: 20)))),
+                  Transform.rotate(angle: diff * pi / 180, child: const Column(children: [Text('🕋', style: TextStyle(fontSize: 38)), Icon(Icons.arrow_upward, size: 90, color: Color(0xFF0A3D2E))])),
+                ])),
           Text('القبلة ${widget.qibla.round()}° من الشمال', style: const TextStyle(fontSize: 20)),
           const Padding(
             padding: EdgeInsets.all(20),

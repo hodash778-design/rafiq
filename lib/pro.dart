@@ -10,6 +10,8 @@ import 'azkar.dart';
 import 'design.dart';
 import 'library.dart';
 import 'main.dart';
+import 'plus.dart';
+import 'more2.dart';
 import 'more.dart';
 
 Future<String?> ask(BuildContext context, String title) {
@@ -56,10 +58,14 @@ class _RecitersState extends State<Reciters> {
             if (s.hasError) return const Center(child: Text('اتصل بالإنترنت لتحميل قائمة القراء'));
             if (!s.hasData) return const Center(child: CircularProgressIndicator());
             final fav = prefs.getStringList('favq') ?? [];
-            final l = s.data!.where((r) => '${r['name']}'.contains(q)).toList()
-              ..sort((a, b) => (fav.contains('${b['id']}') ? 1 : 0) - (fav.contains('${a['id']}') ? 1 : 0));
+            final l = s.data!.where((r) => bare('${r['name']}').contains(bare(q))).toList()
+              ..sort((a, b) {
+                final f = (fav.contains('${b['id']}') ? 1 : 0) - (fav.contains('${a['id']}') ? 1 : 0);
+                return f != 0 ? f : bare('${a['name']}').compareTo(bare('${b['name']}'));
+              });
             return Column(children: [
               TextField(decoration: InputDecoration(labelText: 'ابحث بين ${s.data!.length} قارئ'), onChanged: (v) => setState(() => q = v)),
+              Card(child: ListTile(leading: const Icon(Icons.star), title: const Text('الشيخ أحمد كاسب'), onTap: () => open(context, const Kaseb()))),
               Expanded(
                   child: ListView.builder(
                       itemCount: l.length,
@@ -217,7 +223,7 @@ class _SebhaState extends State<Sebha> {
   @override
   Widget build(BuildContext context) {
     final all = {...base, ...prefs.getStringList('zk') ?? <String>[]}.toList();
-    final style = prefs.getInt('sebha') ?? 1;
+    final style = prefs.getInt('sebha') ?? 3;
     final color = Theme.of(context).colorScheme.primary;
     return page(
         'المسبحة',
@@ -234,7 +240,7 @@ class _SebhaState extends State<Sebha> {
                 setState(() => z = v);
               }),
           SegmentedButton<int>(
-              segments: const [ButtonSegment(value: 0, label: Text('إلكترونية')), ButtonSegment(value: 1, label: Text('حبات')), ButtonSegment(value: 2, label: Text('مزخرفة'))],
+              segments: const [ButtonSegment(value: 0, label: Text('إلكترونية')), ButtonSegment(value: 1, label: Text('حبات')), ButtonSegment(value: 2, label: Text('مزخرفة')), ButtonSegment(value: 3, label: Text('خيط'))],
               selected: {style},
               onSelectionChanged: (v) async {
                 await prefs.setInt('sebha', v.first);
@@ -247,15 +253,21 @@ class _SebhaState extends State<Sebha> {
                 set(n + 1);
               },
               child: Center(
-                  child: style == 1
+                  child: style == 3
+                      ? Strand(n)
+                      : style == 1
                       ? Beads(n)
                       : Container(
                           width: 230,
                           height: 230,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(shape: BoxShape.circle, color: color, border: Border.all(color: const Color(0xFFC9A23F), width: style == 2 ? 18 : 6)),
-                          child: Text(style == 2 ? '۞\n$n' : '$n', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 48))))),
-          Text('العدد: $n', textAlign: TextAlign.center, style: const TextStyle(fontSize: 24)),
+                          child: Text(style == 2 ? '☪\n$n' : '$n', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 48))))),
+          Text('العدد: $n  •  المتبقي: ${(prefs.getInt('goal') ?? 33) - n % (prefs.getInt('goal') ?? 33)}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 22)),
+          Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
+            for (final g in [33, 100, 1000])
+              ChoiceChip(label: Text('$g'), selected: (prefs.getInt('goal') ?? 33) == g, onSelected: (_) async { await prefs.setInt('goal', g); setState(() {}); })
+          ]),
           TextButton(onPressed: () => set(0), child: const Text('تصفير')),
         ]));
   }
@@ -268,42 +280,56 @@ class Calendar extends StatefulWidget {
 }
 
 class _CalendarState extends State<Calendar> {
-  DateTime month = DateTime(DateTime.now().year, DateTime.now().month);
-  void move(int m) => setState(() => month = DateTime(month.year, month.month + m));
+  static const months = ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'];
+  static const week = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
+  DateTime selected = DateUtils.dateOnly(DateTime.now());
+  void move(int m) => setState(() => selected = DateTime(selected.year, selected.month + m, 1));
+  String key(DateTime d) => 'ev_${d.year}-${d.month}-${d.day}';
+  String hijri(DateTime d) {
+    final h = HijriCalendar.fromDate(d);
+    return '${h.hDay} ${months[h.hMonth - 1]} ${h.hYear} هـ';
+  }
+
   @override
   Widget build(BuildContext context) {
-    final days = DateUtils.getDaysInMonth(month.year, month.month);
+    final first = DateTime(selected.year, selected.month, 1);
+    final blank = first.weekday % 7, days = DateUtils.getDaysInMonth(selected.year, selected.month);
+    final today = DateUtils.dateOnly(DateTime.now()), event = prefs.getString(key(selected));
     return page(
         'التقويم',
-        Column(children: [
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        ListView(padding: const EdgeInsets.all(12), children: [
+          Card(child: Padding(padding: const EdgeInsets.all(14), child: Text('${selected == today ? 'اليوم ' : ''}${week[selected.weekday - 1]}\n${hijri(selected)}\n${selected.day}/${selected.month}/${selected.year} م', textAlign: TextAlign.center, style: const TextStyle(fontSize: 22)))),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             TextButton(onPressed: () => move(-12), child: const Text('سنة -')),
             TextButton(onPressed: () => move(-1), child: const Text('شهر -')),
-            Text('${month.month}/${month.year}'),
+            TextButton(onPressed: () => setState(() => selected = today), child: const Text('اليوم')),
             TextButton(onPressed: () => move(1), child: const Text('شهر +')),
             TextButton(onPressed: () => move(12), child: const Text('سنة +')),
           ]),
-          Expanded(
-              child: ListView.builder(
-                  itemCount: days,
-                  itemBuilder: (_, i) {
-                    final d = DateTime(month.year, month.month, i + 1);
-                    final h = HijriCalendar.fromDate(d), key = 'ev_${d.year}-${d.month}-${d.day}';
-                    final ev = prefs.getString(key);
-                    return ListTile(
-                        title: Text('${d.day}  •  ${h.hDay}/${h.hMonth}/${h.hYear} هـ'),
-                        subtitle: ev == null ? null : Text(ev),
-                        trailing: Icon(ev == null ? Icons.add : Icons.delete_outline),
-                        onTap: () async {
-                          if (ev != null) {
-                            await prefs.remove(key);
-                          } else {
-                            final v = await ask(context, 'اسم المناسبة');
-                            if (v != null) await prefs.setString(key, v);
-                          }
-                          setState(() {});
-                        });
-                  }))
+          Text('${selected.month}/${selected.year}', textAlign: TextAlign.center),
+          GridView.count(crossAxisCount: 7, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), children: [
+            for (final d in ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س']) Center(child: Text(d)),
+            for (var i = 0; i < blank; i++) const SizedBox(),
+            for (var n = 1; n <= days; n++)
+              () {
+                final d = DateTime(selected.year, selected.month, n);
+                return InkWell(
+                    onTap: () => setState(() => selected = d),
+                    child: Container(
+                        margin: const EdgeInsets.all(2),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: d == selected ? const Color(0x66D4AF5A) : null, border: d == today ? Border.all(color: const Color(0xFFD4AF5A), width: 2) : null),
+                        child: Text(prefs.getString(key(d)) == null ? '$n' : '$n•')));
+              }(),
+          ]),
+          if (event != null) ListTile(title: Text(event), trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () async { await prefs.remove(key(selected)); setState(() {}); })),
+          FilledButton(
+              onPressed: () async {
+                final v = await ask(context, 'اسم المناسبة');
+                if (v != null) await prefs.setString(key(selected), v);
+                setState(() {});
+              },
+              child: const Text('أضف مناسبة لهذا اليوم')),
         ]));
   }
 }
@@ -311,6 +337,18 @@ class _CalendarState extends State<Calendar> {
 class Ahkam extends StatelessWidget {
   const Ahkam({super.key});
   static const topics = {
+    'كيفية الوضوء': 'النية والتسمية، غسل الكفين ثلاثًا، المضمضة والاستنشاق، غسل الوجه، ثم اليدين إلى المرفقين، مسح الرأس والأذنين، ثم غسل الرجلين إلى الكعبين (صفته في حديث عثمان، متفق عليه).',
+    'أحكام النجاسات': 'تجب إزالة النجاسة عن البدن والثوب ومكان الصلاة، ومنها البول والغائط والدم المسفوح، وتزال بالماء الطهور.',
+    'واجبات الصلاة عند الحنابلة': 'تكبيرات الانتقال، وتسبيح الركوع والسجود، والتسميع والتحميد، ورب اغفر لي بين السجدتين، والتشهد الأول وجلوسه.',
+    'سنن الصلاة': 'دعاء الاستفتاح، ورفع اليدين، ووضع اليمنى على اليسرى، وقراءة ما تيسر بعد الفاتحة، على خلاف بين المذاهب في بعضها.',
+    'الجمع بين الصلاتين': 'يجوز بين الظهر والعصر وبين المغرب والعشاء لعذر كالسفر عند الجمهور. والحنفية لا يجيزونه إلا بعرفة ومزدلفة.',
+    'عقوق الوالدين': 'من أكبر الكبائر (متفق عليه)، وقد نهى الله عن قول أف لهما (الإسراء 23).',
+    'آداب التعامل': '«لا يؤمن أحدكم حتى يحب لأخيه ما يحب لنفسه» متفق عليه.',
+    'فضل الذكر': 'قال تعالى: فاذكروني أذكركم (البقرة 152). و«كلمتان خفيفتان على اللسان ثقيلتان في الميزان» متفق عليه.',
+    'فضل الصلاة على النبي': '«من صلى علي صلاة صلى الله عليه بها عشرًا» رواه مسلم.',
+    'فضل قراءة القرآن': '«خيركم من تعلم القرآن وعلمه» رواه البخاري.',
+    'فضل الدعاء': 'قال تعالى: ادعوني أستجب لكم (غافر 60).',
+    'أهمية الماء': 'قال تعالى: وجعلنا من الماء كل شيء حي (الأنبياء 30)، ونهى عن الإسراف (الأعراف 31).',
     'سنن الوضوء': 'التسمية (سنة عند الجمهور وواجبة عند الحنابلة)، والسواك، وغسل الكفين، والتثليث، والتيامن. والمضمضة والاستنشاق سنة عند الجمهور وواجبان عند الحنابلة.',
     'نواقض الوضوء': 'اتفقوا على الخارج من السبيلين وزوال العقل. والنوم المستغرق ناقض في الجملة. واختلفوا في مس الفرج ولمس المرأة، وينفرد الحنابلة بالنقض بأكل لحم الإبل.',
     'موجبات الغسل': 'خروج المني بشهوة، والجماع، وانقطاع الحيض والنفاس، وموت المسلم غير الشهيد. ويجب عند المالكية والحنابلة على من أسلم، على تفصيل بينهم.',
@@ -378,6 +416,7 @@ class Duas extends StatelessWidget {
           builder: (_, s) => !s.hasData
               ? const Center(child: CircularProgressIndicator())
               : ListView(children: [
+                  Card(child: ListTile(title: const Text('أدعية القرآن الكريم'), onTap: () => open(context, const QuranDuas()))),
                   for (final e in (s.data as Map).entries.where((e) => '${e.key}'.contains('دعاء') || '${e.key}'.contains('أدعية')))
                     ListTile(title: Text(e.key), onTap: () => open(context, ZekrPage(e.key, flatten(e.value).toList())))
                 ])));
@@ -394,7 +433,19 @@ class _WirdsState extends State<Wirds> {
   Widget build(BuildContext context) {
     final list = prefs.getStringList('wirds') ?? [];
     return Scaffold(
-      appBar: AppBar(title: const Text('أورادي')),
+      appBar: AppBar(title: const Text('أورادي'), actions: [
+        IconButton(
+            icon: Icon(prefs.getInt('wirdAt') == null ? Icons.alarm_add : Icons.alarm_on),
+            onPressed: () async {
+              if (prefs.getInt('wirdAt') != null) {
+                await scheduleWird(null);
+              } else {
+                final t = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 8, minute: 0));
+                if (t != null) await scheduleWird(t.hour * 60 + t.minute);
+              }
+              if (mounted) setState(() {});
+            })
+      ]),
       floatingActionButton: FloatingActionButton(
           child: const Icon(Icons.add),
           onPressed: () async {

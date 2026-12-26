@@ -1,4 +1,4 @@
-name: Rafiq v10
+name: Rafiq v13
 on: [push, workflow_dispatch]
 jobs:
   apk:
@@ -26,6 +26,7 @@ jobs:
           perms=''.join(f'<uses-permission android:name="android.permission.{n}"/>\n' for n in ['ACCESS_COARSE_LOCATION','ACCESS_FINE_LOCATION','POST_NOTIFICATIONS','RECEIVE_BOOT_COMPLETED','INTERNET','USE_EXACT_ALARM','SCHEDULE_EXACT_ALARM','WAKE_LOCK','FOREGROUND_SERVICE','FOREGROUND_SERVICE_MEDIA_PLAYBACK'])
           pre='com.dexterous.flutterlocalnotifications.'
           rec=f'<receiver android:exported="false" android:name="{pre}ScheduledNotificationReceiver"/>\n<receiver android:exported="false" android:name="{pre}ScheduledNotificationBootReceiver"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>\n'
+          rec+=f'<receiver android:exported="false" android:name="{pre}ActionBroadcastReceiver"/>\n'
           s=s.replace('<application',perms+'<application',1).replace('</application>',rec+'</application>')
           s=re.sub('android:label="[^"]*"','android:label="رفيق مسلم"',s)
           a='com.ryanheise.audioservice.'

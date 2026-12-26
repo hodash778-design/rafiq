@@ -3,6 +3,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'main.dart';
 import 'more.dart';
+import 'pro.dart';
 import 'adhan_alerts.dart';
 
 final notes = FlutterLocalNotificationsPlugin();
@@ -81,7 +82,7 @@ class _SideMenuState extends State<SideMenu> {
             onSubmitted: google,
             decoration: InputDecoration(
                 labelText: 'ابحث في جوجل',
-                suffixIcon: IconButton(icon: const Icon(Icons.search), onPressed: () => google(search.text))),
+                suffixIcon: IconButton(icon: ShaderMask(shaderCallback: (r) => const SweepGradient(colors: [Colors.blue, Colors.green, Colors.amber, Colors.red, Colors.blue]).createShader(r), child: const Icon(Icons.travel_explore, color: Colors.white, size: 30)), onPressed: () => google(search.text))),
           ),
           SwitchListTile(
             title: const Text('تذكير الصلاة على النبي ﷺ'),
@@ -94,9 +95,15 @@ class _SideMenuState extends State<SideMenu> {
           DropdownButton<int>(
             isExpanded: true,
             value: prefs.getInt('every') ?? 60,
-            items: [for (final (m, l) in [(60, 'كل ساعة'), (90, 'كل ساعة ونصف'), (120, 'كل ساعتين'), (180, 'كل 3 ساعات'), (0, 'مرة يوميًا في وقت أحدده')]) DropdownMenuItem(value: m, child: Text(l))],
+            items: [for (final (m, l) in [(60, 'كل ساعة'), (90, 'كل ساعة ونصف'), (120, 'كل ساعتين'), (180, 'كل 3 ساعات'), (0, 'مرة يوميًا في وقت أحدده'), (-1, 'مدة أحددها بالدقائق'), if (![-1, 0, 60, 90, 120, 180].contains(prefs.getInt('every') ?? 60)) (prefs.getInt('every')!, 'كل ${prefs.getInt('every')} دقيقة')]) DropdownMenuItem(value: m, child: Text(l))],
             onChanged: (v) async {
-              await prefs.setInt('every', v!);
+              var m = v!;
+              if (m == -1) {
+                final typed = int.tryParse(await ask(context, 'كل كم دقيقة؟ (15 أو أكثر)') ?? '');
+                if (typed == null) return;
+                m = typed < 15 ? 15 : typed;
+              }
+              await prefs.setInt('every', m);
               if (v == 0 && context.mounted) {
                 final t = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 10, minute: 0));
                 if (t != null) await prefs.setInt('salawatAt', t.hour * 60 + t.minute);

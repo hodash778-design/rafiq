@@ -12,6 +12,9 @@ import 'pro.dart';
 import 'plus.dart';
 import 'tajweed.dart';
 import 'design.dart';
+import 'prophets.dart';
+import 'extra2.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'adhan_alerts.dart';
 import 'package:adhan/adhan.dart';
@@ -84,7 +87,7 @@ class NextPrayer extends StatelessWidget {
                 DateComponents.from(now.add(Duration(days: d))), p);
             list.addAll([('الفجر', t.fajr), ('الظهر', t.dhuhr), ('العصر', t.asr), ('المغرب', t.maghrib), ('العشاء', t.isha)]);
           }
-          final next = list.firstWhere((e) => e.$2.isAfter(now));
+          final next = list.map((e) => (e.$1, adjusted(e.$1, e.$2))).firstWhere((e) => e.$2.isAfter(now));
           final left = next.$2.difference(now);
           title = '${next.$1}  ${TimeOfDay.fromDateTime(next.$2.toLocal()).format(context)}';
           sub = 'متبقي ${left.inHours} ساعة و${left.inMinutes % 60} دقيقة';
@@ -113,6 +116,12 @@ class Home extends StatelessWidget {
     final items = <(String, IconData, Widget)>[
       ('رفيق', Icons.support_agent, const Rafiq()),
       if (firebaseKey.isNotEmpty) ('حسابي', Icons.person, const Login()),
+      ('قصص الأنبياء', Icons.child_care, const Prophets()),
+      ('الحفظ', Icons.school, const Hifz()),
+      ('السيرة', Icons.history_edu, const History()),
+      ('الاستوديو', Icons.brush, const Studio()),
+      ('الأطفال', Icons.child_friendly, const Kids()),
+      ('المنتدى', Icons.forum, const Forum()),
       ('التجويد', Icons.palette, const Tajweed()),
       ('الأدعية', Icons.volunteer_activism, const Duas()),
       ('الأحكام', Icons.balance, const Ahkam()),
@@ -147,6 +156,16 @@ class Home extends StatelessWidget {
         const Header(),
         const SizedBox(height: 8),
         const NextPrayer(),
+        Card(
+            child: ListTile(
+                leading: const Icon(Icons.campaign, color: Color(0xFF25D366)),
+                title: const Text('قناة رفيق مسلم على واتساب'),
+                onTap: () => launchUrl(Uri.parse('https://whatsapp.com/channel/0029VbEmtHk002TGC3bnfi12'), mode: LaunchMode.externalApplication))),
+        Card(
+            child: ListTile(
+                leading: const Icon(Icons.volunteer_activism),
+                title: const Text('التطبيق صدقة جارية، شاركه لتنال أجر الدلالة على الخير'),
+                onTap: () => launchUrl(Uri.https('wa.me', '/', {'text': 'جرّب تطبيق رفيق مسلم: قرآن وأذكار ومواقيت. انشره صدقة جارية.'}), mode: LaunchMode.externalApplication))),
         GridView.count(
           crossAxisCount: prefs.getInt('cols') ?? 3,
           childAspectRatio: (prefs.getInt('cols') ?? 3) == 4 ? .7 : .9,
