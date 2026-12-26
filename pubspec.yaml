@@ -1,0 +1,18 @@
+name: rafiq_al_muslim
+description: رفيق المسلم
+publish_to: none
+version: 0.1.0+1
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+dependencies:
+  flutter: {sdk: flutter}
+  flutter_localizations: {sdk: flutter}
+  shared_preferences: ^2.3.0
+  geolocator: ^13.0.0
+  adhan: ^2.0.0+1
+flutter:
+  uses-material-design: true
+  assets: [assets/quran.json, assets/azkars.json]
+  fonts:
+    - family: AmiriQuran
+      fonts: [{asset: assets/AmiriQuran.ttf}]
