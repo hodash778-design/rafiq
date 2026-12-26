@@ -23,14 +23,19 @@ jobs:
           import re
           p='android/app/src/main/AndroidManifest.xml'
           s=open(p,encoding='utf-8').read()
-          perms=''.join(f'<uses-permission android:name="android.permission.{n}"/>\n' for n in ['ACCESS_COARSE_LOCATION','ACCESS_FINE_LOCATION','POST_NOTIFICATIONS','RECEIVE_BOOT_COMPLETED','INTERNET','USE_EXACT_ALARM','SCHEDULE_EXACT_ALARM'])
+          perms=''.join(f'<uses-permission android:name="android.permission.{n}"/>\n' for n in ['ACCESS_COARSE_LOCATION','ACCESS_FINE_LOCATION','POST_NOTIFICATIONS','RECEIVE_BOOT_COMPLETED','INTERNET','USE_EXACT_ALARM','SCHEDULE_EXACT_ALARM','WAKE_LOCK','FOREGROUND_SERVICE','FOREGROUND_SERVICE_MEDIA_PLAYBACK'])
           pre='com.dexterous.flutterlocalnotifications.'
           rec=f'<receiver android:exported="false" android:name="{pre}ScheduledNotificationReceiver"/>\n<receiver android:exported="false" android:name="{pre}ScheduledNotificationBootReceiver"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>\n'
           s=s.replace('<application',perms+'<application',1).replace('</application>',rec+'</application>')
           s=re.sub('android:label="[^"]*"','android:label="رفيق المسلم"',s)
+          a='com.ryanheise.audioservice.'
+          assert 'android:name=".MainActivity"' in s
+          s=s.replace('android:name=".MainActivity"',f'android:name="{a}AudioServiceActivity"')
+          s=s.replace('</application>',f'<service android:name="{a}AudioService" android:foregroundServiceType="mediaPlayback" android:exported="true"><intent-filter><action android:name="android.media.browse.MediaBrowserService"/></intent-filter></service>\n<receiver android:name="{a}MediaButtonReceiver" android:exported="true"><intent-filter><action android:name="android.intent.action.MEDIA_BUTTON"/></intent-filter></receiver>\n</application>')
           open(p,'w',encoding='utf-8').write(s)
           open('android/app/build.gradle.kts','a').write('\nandroid { compileOptions { isCoreLibraryDesugaringEnabled = true } }\ndependencies { coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4") }\n')
           open('android/app/proguard-rules.pro','a').write('-keepattributes Signature\n-keep class com.dexterous.** { *; }\n-keep class * extends com.google.gson.reflect.TypeToken\n')
+          open('android/app/build.gradle.kts','a').write('\nandroid { buildTypes { getByName("release") { isMinifyEnabled = false; isShrinkResources = false } } }\n')
           PY
       - run: flutter pub get
       - run: flutter build apk --release

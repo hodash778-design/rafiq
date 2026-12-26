@@ -1,0 +1,32 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "17"}
+      - uses: subosito/flutter-action@v2
+        with: {channel: stable}
+      - run: flutter create --platforms=android --project-name rafiq_al_muslim .
+      - run: rm -rf test
+      - run: for f in android/app/src/main/res/mipmap-*/ic_launcher.png; do cp assets/icon.png "$f"; done
+      - name: Android setup
+        run: |
+          python3 - <<'PY'
+          import re
+          p='android/app/src/main/AndroidManifest.xml'
+          s=open(p,encoding='utf-8').read()
+          perms=''.join(f'<uses-permission android:name="android.permission.{n}"/>\n' for n in ['ACCESS_COARSE_LOCATION','ACCESS_FINE_LOCATION','POST_NOTIFICATIONS','RECEIVE_BOOT_COMPLETED'])
+          pre='com.dexterous.flutterlocalnotifications.'
+          rec=f'<receiver android:exported="false" android:name="{pre}ScheduledNotificationReceiver"/>\n<receiver android:exported="false" android:name="{pre}ScheduledNotificationBootReceiver"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>\n'
+          s=s.replace('<application',perms+'<application',1).replace('</application>',rec+'</application>')
+          s=re.sub('android:label="[^"]*"','android:label="رفيق المسلم"',s)
+          open(p,'w',encoding='utf-8').write(s)
+          open('android/app/build.gradle.kts','a').write('\nandroid { compileOptions { isCoreLibraryDesugaringEnabled = true } }\ndependencies { coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4") }\n')
+          PY
+      - run: flutter pub get
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with: {name: rafiq-apk, path: build/app/outputs/flutter-apk/app-release.apk}

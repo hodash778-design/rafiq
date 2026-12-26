@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'azkar.dart';
 import 'main.dart';
@@ -60,17 +61,39 @@ class AfterPrayer extends StatelessWidget {
 }
 
 class Mushaf extends StatefulWidget {
-  const Mushaf({super.key});
+  final String? wird;
+  const Mushaf({super.key, this.wird});
   @override
   State<Mushaf> createState() => _MushafState();
 }
 
 class _MushafState extends State<Mushaf> {
-  int current = prefs.getInt('page') ?? 0;
+  String get key => widget.wird == null ? 'page' : 'w_${widget.wird}';
+  late int current = prefs.getInt(key) ?? 0;
+  final scroll = <int, ScrollController>{};
+  Timer? timer;
+  double speed = 1;
+  void auto() {
+    if (timer != null) {
+      timer!.cancel();
+      timer = null;
+    } else {
+      timer = Timer.periodic(const Duration(milliseconds: 50), (_) {
+        final c = scroll[current];
+        if (c != null && c.hasClients && c.offset < c.position.maxScrollExtent) c.jumpTo(c.offset + speed);
+      });
+    }
+    setState(() {});
+  }
+
   late final controller = PageController(initialPage: current);
   final data = Future.wait([asset('quran'), asset('pages')]);
   @override
   void dispose() {
+    timer?.cancel();
+    for (final c in scroll.values) {
+      c.dispose();
+    }
     controller.dispose();
     super.dispose();
   }
@@ -104,13 +127,18 @@ class _MushafState extends State<Mushaf> {
                 onSelected: controller.jumpToPage,
                 itemBuilder: (_) => [for (final m in marks) PopupMenuItem(value: int.parse(m), child: Text('صفحة ${int.parse(m) + 1}'))]),
           ]),
+          bottomNavigationBar: SafeArea(
+              child: Row(children: [
+            IconButton(icon: Icon(timer == null ? Icons.keyboard_double_arrow_down : Icons.pause), onPressed: auto),
+            Expanded(child: Slider(min: 0.3, max: 4, value: speed, onChanged: (v) => setState(() => speed = v))),
+          ])),
           body: Directionality(
             textDirection: TextDirection.rtl,
             child: PageView.builder(
                 controller: controller,
                 itemCount: starts.length,
                 onPageChanged: (p) {
-                  prefs.setInt('page', p);
+                  prefs.setInt(key, p);
                   setState(() => current = p);
                 },
                 itemBuilder: (_, p) {
@@ -140,7 +168,7 @@ class _MushafState extends State<Mushaf> {
                     }
                   }
                   flush();
-                  return SingleChildScrollView(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: blocks));
+                  return SingleChildScrollView(controller: scroll.putIfAbsent(p, ScrollController.new), padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: blocks));
                 }),
           ),
         );

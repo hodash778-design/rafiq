@@ -8,6 +8,10 @@ import 'tasbih.dart';
 import 'extra.dart';
 import 'more.dart';
 import 'library.dart';
+import 'pro.dart';
+import 'plus.dart';
+import 'tajweed.dart';
+import 'package:just_audio_background/just_audio_background.dart';
 import 'adhan_alerts.dart';
 import 'package:adhan/adhan.dart';
 
@@ -16,8 +20,21 @@ late SharedPreferences prefs;
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   prefs = await SharedPreferences.getInstance();
+  try {
+    await JustAudioBackground.init(androidNotificationChannelId: 'quran_player', androidNotificationChannelName: 'القرآن', androidNotificationOngoing: true);
+  } catch (e) {
+    debugPrint('$e');
+  }
   runApp(const App());
-  if (prefs.getBool('adhan') ?? false) scheduleAdhan(true);
+  try {
+    await initNotes();
+    await allowed();
+    if (prefs.getBool('adhan') ?? false) await scheduleAdhan(true);
+    if (prefs.getBool('salawat') ?? false) await salawat(true);
+    await scheduleFriday();
+  } catch (e) {
+    debugPrint('$e');
+  }
 }
 
 void open(BuildContext c, Widget w) =>
@@ -51,7 +68,7 @@ class App extends StatelessWidget {
           builder: (c, child) => MediaQuery(
               data: MediaQuery.of(c).copyWith(
                   textScaler: TextScaler.linear(prefs.getDouble('scale') ?? 1)),
-              child: child!),
+              child: CustomPaint(foregroundPainter: (prefs.getBool('zk_on') ?? true) ? Zakhrafa() : null, child: child!)),
           home: const Home(),
         ),
       );
@@ -97,19 +114,27 @@ class NextPrayer extends StatelessWidget {
 class Home extends StatelessWidget {
   const Home({super.key});
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder(valueListenable: refresh, builder: (context, _, __) => content(context));
+
+  Widget content(BuildContext context) {
     final items = <(String, IconData, Widget)>[
+      ('رفيق', Icons.support_agent, const Rafiq()),
+      if (firebaseKey.isNotEmpty) ('حسابي', Icons.person, const Login()),
+      ('التجويد', Icons.palette, const Tajweed()),
+      ('الأدعية', Icons.volunteer_activism, const Duas()),
+      ('الأحكام', Icons.balance, const Ahkam()),
+      ('أورادي', Icons.flag, const Wirds()),
       ('المصحف', Icons.auto_stories, const Mushaf()),
       ('أذكار بعد الصلاة', Icons.done_all, const AfterPrayer()),
       ('المفضلة', Icons.favorite, const Favorites()),
       (t(1), Icons.menu_book, const SurahList()),
       (t(2), Icons.auto_awesome, const AzkarList()),
       (t(3), Icons.explore, const PrayerPage()),
-      (t(4), Icons.touch_app, const TasbihPage()),
+      (t(4), Icons.touch_app, const Sebha()),
       (t(5), Icons.library_books, const HadithPage()),
       (t(6), Icons.star, const NamesPage()),
-      (t(7), Icons.calendar_month, const CalendarPage()),
-      (t(8), Icons.headphones, const ListenPage()),
+      (t(7), Icons.calendar_month, const Calendar()),
+      (t(8), Icons.headphones, const Reciters()),
       (t(9), Icons.search, const SearchPage()),
     ];
     return Scaffold(
@@ -120,7 +145,7 @@ class Home extends StatelessWidget {
         const SizedBox(height: 12),
         const NextPrayer(),
         GridView.count(
-          crossAxisCount: 2,
+          crossAxisCount: prefs.getInt('cols') ?? 2,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           children: [
@@ -129,8 +154,8 @@ class Home extends StatelessWidget {
                 child: InkWell(
                   onTap: () => open(context, page),
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Icon(icon, size: 48, color: const Color(0xFFC9A23F)),
-                    Text(title),
+                    Icon(icon, size: 96 / (prefs.getInt('cols') ?? 2), color: Color(prefs.getInt('ic') ?? 0xFFC9A23F)),
+                    Text(title, textAlign: TextAlign.center),
                   ]),
                 ),
               ),

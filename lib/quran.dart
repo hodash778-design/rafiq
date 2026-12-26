@@ -37,7 +37,7 @@ class _SurahListState extends State<SurahList> {
                   itemBuilder: (_, i) => ListTile(
                     leading: Text('${i + 1}'),
                     title: Text('سورة ${all[i]['name']}'),
-                    subtitle: Text('${(all[i]['verses'] as List).length} آية'),
+                    subtitle: Text('${(all[i]['verses'] as List).length} آية • ${all[i]['type'] == 'meccan' ? 'مكية' : 'مدنية'}'),
                     onTap: () => go(i),
                   ),
                 ),

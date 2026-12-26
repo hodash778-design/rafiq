@@ -1,0 +1,204 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+import 'package:flutter/material.dart';
+import 'library.dart';
+import 'main.dart';
+import 'more.dart';
+import 'pro.dart';
+
+// ضع هنا Web API Key من مشروع Firebase لتفعيل الدخول بالبريد
+const firebaseKey = '';
+
+String bare(String s) => s.replaceAll(RegExp('[\u064B-\u065F\u0670\u0640]'), '').replaceAll(RegExp('[أإآٱ]'), 'ا');
+
+class HadithBook extends StatefulWidget {
+  final String name, file;
+  const HadithBook(this.name, this.file, {super.key});
+  @override
+  State<HadithBook> createState() => _BookState();
+}
+
+class _BookState extends State<HadithBook> {
+  final search = TextEditingController();
+  late final data = asset(widget.file).then((l) => [for (final x in l as List) ('$x', bare('$x'))]);
+  @override
+  Widget build(BuildContext context) => page(
+      widget.name,
+      Column(children: [
+        TextField(controller: search, decoration: const InputDecoration(labelText: 'ابحث'), onChanged: (_) => setState(() {})),
+        SizedBox(
+            height: 48,
+            child: ListView(scrollDirection: Axis.horizontal, children: [
+              for (final t in ['الماء', 'عقوق', 'الجهاد', 'الصلاة', 'الصيام', 'الصدقة', 'العلم', 'الجار', 'التوبة', 'الدعاء', 'الجمعة'])
+                Padding(padding: const EdgeInsets.all(4), child: ActionChip(label: Text(t), onPressed: () => setState(() => search.text = t)))
+            ])),
+        Expanded(
+            child: FutureBuilder(
+                future: data,
+                builder: (_, s) {
+                  if (!s.hasData) return const Center(child: CircularProgressIndicator());
+                  final q = bare(search.text.trim());
+                  final l = s.data!.where((e) => e.$2.contains(q)).toList();
+                  return ListView.separated(
+                      itemCount: l.length,
+                      separatorBuilder: (_, __) => const Divider(),
+                      itemBuilder: (_, i) => Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(children: [
+                            SelectableText(l[i].$1, style: const TextStyle(fontSize: 18, height: 2)),
+                            FavButton(l[i].$1, key: ValueKey(l[i].$1)),
+                          ])));
+                }))
+      ]));
+}
+
+// مساعد مبرمج مسبقًا، وليس ذكاءً اصطناعيًا
+class Rafiq extends StatefulWidget {
+  const Rafiq({super.key});
+  @override
+  State<Rafiq> createState() => _RafiqState();
+}
+
+class _RafiqState extends State<Rafiq> {
+  String answer = 'أنا رفيق. اسألني: وصلت فين؟ فاضل كام؟ أو عن أي قسم.';
+  Widget? target;
+
+  void reply(String text) {
+    final q = bare(text);
+    bool has(List<String> w) => w.any(q.contains);
+    final p = (prefs.getInt('page') ?? 0) + 1;
+    Widget? go;
+    String a;
+    if (has(['وصلت', 'فاضل', 'ختم', 'ورد'])) {
+      final wirds = prefs.getStringList('wirds') ?? [];
+      a = 'في المصحف: صفحة $p، وفاضل ${604 - p} صفحة.';
+      for (final w in wirds) {
+        final n = (prefs.getInt('w_$w') ?? 0) + 1;
+        a += '\nورد "$w": صفحة $n، وفاضل ${604 - n}.';
+      }
+      a += '\nقال ﷺ: «اقرؤوا القرآن فإنه يأتي يوم القيامة شفيعًا لأصحابه» رواه مسلم.';
+      go = const Wirds();
+    } else if (has(['تسبيح', 'سبح', 'ذكر'])) {
+      a = 'افتح المسبحة، وعدادك محفوظ لكل ذكر.';
+      go = const Sebha();
+    } else if (has(['قارئ', 'شيخ', 'استمع', 'تحميل'])) {
+      a = 'من القراء: ابحث باسم الشيخ، واضغط السهم لتحميل السورة.';
+      go = const Reciters();
+    } else if (has(['حكم', 'وضو', 'صلاه', 'صلاة'])) {
+      a = 'في قسم الأحكام بحث بالكلمة.';
+      go = const Ahkam();
+    } else if (has(['دعاء', 'ادعيه'])) {
+      a = 'هذا قسم الأدعية.';
+      go = const Duas();
+    } else if (has(['اذان', 'تنبيه', 'لغه', 'خلفيه', 'خط'])) {
+      a = 'من القائمة ☰ في الصفحة الرئيسية.';
+    } else {
+      a = 'لم أفهم. اكتب مثلًا: وصلت فين، تسبيح، قارئ، حكم، دعاء.';
+    }
+    setState(() {
+      answer = a;
+      target = go;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => page(
+      'رفيق',
+      ListView(padding: const EdgeInsets.all(16), children: [
+        Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(answer, style: const TextStyle(fontSize: 18, height: 1.8)))),
+        if (target != null) FilledButton(onPressed: () => open(context, target!), child: const Text('افتح')),
+        TextField(onSubmitted: reply, decoration: const InputDecoration(labelText: 'اكتب سؤالك')),
+        Wrap(spacing: 8, children: [for (final t in ['وصلت فين؟', 'تسبيح', 'قارئ', 'حكم', 'دعاء']) ActionChip(label: Text(t), onPressed: () => reply(t))]),
+      ]));
+}
+
+class Login extends StatefulWidget {
+  const Login({super.key});
+  @override
+  State<Login> createState() => _LoginState();
+}
+
+class _LoginState extends State<Login> {
+  final email = TextEditingController(), pass = TextEditingController();
+  String message = '';
+  bool busy = false;
+
+  Future<void> send(String action, Map body) async {
+    setState(() => busy = true);
+    final c = HttpClient();
+    var m = '';
+    try {
+      final req = await c.postUrl(Uri.parse('https://identitytoolkit.googleapis.com/v1/accounts:$action?key=$firebaseKey'));
+      req.headers.contentType = ContentType.json;
+      req.add(utf8.encode(jsonEncode(body)));
+      final res = await req.close();
+      final data = jsonDecode(await res.transform(utf8.decoder).join());
+      if (res.statusCode != 200) {
+        m = 'لم تتم العملية: ${data['error']['message']}';
+      } else if (action == 'sendOobCode') {
+        m = 'أرسلنا رابطًا إلى بريدك';
+      } else {
+        await prefs.setString('email', data['email']);
+        m = 'تم الدخول';
+      }
+    } catch (_) {
+      m = 'تأكد من الإنترنت';
+    } finally {
+      c.close();
+    }
+    if (mounted) {
+      setState(() {
+        message = m;
+        busy = false;
+      });
+    }
+  }
+
+  Map get creds => {'email': email.text.trim(), 'password': pass.text, 'returnSecureToken': true};
+
+  @override
+  Widget build(BuildContext context) {
+    final user = prefs.getString('email');
+    return page(
+        'حسابي',
+        ListView(padding: const EdgeInsets.all(16), children: [
+          if (user != null) ...[
+            Text('مسجل باسم $user'),
+            TextButton(onPressed: () async { await prefs.remove('email'); setState(() {}); }, child: const Text('تسجيل الخروج')),
+          ] else ...[
+            TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'البريد')),
+            TextField(controller: pass, obscureText: true, decoration: const InputDecoration(labelText: 'كلمة السر')),
+            const SizedBox(height: 12),
+            FilledButton(onPressed: busy ? null : () => send('signInWithPassword', creds), child: const Text('دخول')),
+            OutlinedButton(onPressed: busy ? null : () => send('signUp', creds), child: const Text('حساب جديد')),
+            TextButton(onPressed: busy ? null : () => send('sendOobCode', {'requestType': 'PASSWORD_RESET', 'email': email.text.trim()}), child: const Text('نسيت كلمة السر')),
+          ],
+          Text(message),
+        ]));
+  }
+}
+
+// زخرفة إسلامية: نجوم ثمانية خفيفة فوق الخلفية
+class Zakhrafa extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..color = const Color(0x22C9A23F);
+    for (var x = 0.0; x < size.width + 60; x += 60) {
+      for (var y = 0.0; y < size.height + 60; y += 60) {
+        for (final turn in [0.0, pi / 4]) {
+          canvas.save();
+          canvas.translate(x, y);
+          canvas.rotate(turn);
+          canvas.drawRect(Rect.fromCircle(center: Offset.zero, radius: 20), paint);
+          canvas.restore();
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(Zakhrafa oldDelegate) => false;
+}

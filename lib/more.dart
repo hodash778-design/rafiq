@@ -8,6 +8,7 @@ import 'package:hijri/hijri_calendar.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'main.dart';
 import 'library.dart';
+import 'plus.dart';
 
 const ui = {
   'ar': ['العربية', 'القرآن', 'الأذكار', 'الصلاة والقبلة', 'السبحة', 'الأحاديث', 'أسماء الله الحسنى', 'التقويم', 'استماع القرآن', 'بحث في القرآن', 'أرسل رأيك'],
@@ -43,19 +44,8 @@ class HadithPage extends StatelessWidget {
   Widget build(BuildContext context) => page(
       t(5),
       ListView(children: [
-        for (final (name, file) in [('الأربعون النووية', 'nawawi'), ('صحيح البخاري', 'bukhari'), ('صحيح مسلم', 'muslim')])
-          ListTile(
-            title: Text(name),
-            onTap: () => open(context, page(name, loaded(file, (l) => ListView.separated(
-                itemCount: l.length,
-                separatorBuilder: (_, __) => const Divider(),
-                itemBuilder: (_, i) => Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(children: [
-                      SelectableText('${i + 1}. ${l[i]}', style: const TextStyle(fontSize: 18, height: 2)),
-                      FavButton('${l[i]}', key: ValueKey(i)),
-                    ])))))),
-          ),
+        for (final (name, file) in [('الأربعون النووية', 'nawawi'), ('صحيح البخاري', 'bukhari'), ('صحيح مسلم', 'muslim'), ('سنن أبي داود', 'abudawud'), ('جامع الترمذي', 'tirmidhi'), ('سنن النسائي', 'nasai'), ('سنن ابن ماجه', 'ibnmajah'), ('موطأ مالك', 'malik')])
+          ListTile(title: Text(name), onTap: () => open(context, HadithBook(name, file))),
       ]));
 }
 
@@ -67,7 +57,7 @@ class SearchPage extends StatefulWidget {
 
 class _SearchState extends State<SearchPage> {
   String q = '';
-  final data = asset('simple');
+  final data = Future.wait([asset('simple'), asset('quran')]);
   String norm(String s) => s
       .replaceAll(RegExp('[\u064B-\u065F\u0670\u0640]'), '')
       .replaceAll(RegExp('[أإآٱ]'), 'ا');
@@ -78,7 +68,7 @@ class _SearchState extends State<SearchPage> {
           future: data,
           builder: (_, s) {
             if (!s.hasData) return const Center(child: CircularProgressIndicator());
-            final found = q.length < 2 ? [] : (s.data as List).where((v) => norm(v[2]).contains(norm(q))).toList();
+            final found = q.length < 2 ? [] : (s.data![0] as List).where((v) => norm(v[2]).contains(norm(q))).toList();
             return Column(children: [
               TextField(onChanged: (v) => setState(() => q = v.trim())),
               Text('${found.length}'),
@@ -87,7 +77,7 @@ class _SearchState extends State<SearchPage> {
                       itemCount: found.length,
                       itemBuilder: (_, i) => ListTile(
                           title: Text(found[i][2]),
-                          subtitle: Text('سورة رقم ${found[i][0]} - آية ${found[i][1]}')))),
+                          subtitle: Text('سورة ${s.data![1][found[i][0] - 1]['name']} - آية ${found[i][1]}')))),
             ]);
           }));
 }
