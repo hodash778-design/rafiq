@@ -11,6 +11,7 @@ import 'library.dart';
 import 'pro.dart';
 import 'plus.dart';
 import 'tajweed.dart';
+import 'design.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'adhan_alerts.dart';
 import 'package:adhan/adhan.dart';
@@ -45,14 +46,6 @@ const backgrounds = {'افتراضي': 0, 'كريمي': 0xFFF6F0DC, 'أخضر ه
 
 class App extends StatelessWidget {
   const App({super.key});
-  ThemeData theme(Brightness b) {
-    final bg = prefs.getInt('bg') ?? 0;
-    return ThemeData(
-        colorSchemeSeed: const Color(0xFF0B5D4B),
-        brightness: b,
-        scaffoldBackgroundColor: b == Brightness.light && bg != 0 ? Color(bg) : null);
-  }
-
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
         valueListenable: refresh,
@@ -62,13 +55,13 @@ class App extends StatelessWidget {
           locale: Locale(prefs.getString('ui') ?? 'ar'),
           supportedLocales: [for (final l in ui.keys) Locale(l)],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          theme: theme(Brightness.light),
-          darkTheme: theme(Brightness.dark),
+          theme: appTheme(Brightness.light),
+          darkTheme: appTheme(Brightness.dark),
           themeMode: ThemeMode.values[prefs.getInt('mode') ?? 0],
           builder: (c, child) => MediaQuery(
               data: MediaQuery.of(c).copyWith(
                   textScaler: TextScaler.linear(prefs.getDouble('scale') ?? 1)),
-              child: CustomPaint(foregroundPainter: (prefs.getBool('zk_on') ?? true) ? Zakhrafa() : null, child: child!)),
+              child: CustomPaint(foregroundPainter: (prefs.getBool('zk_on') ?? false) ? Zakhrafa() : null, child: child!)),
           home: const Home(),
         ),
       );
@@ -138,27 +131,30 @@ class Home extends StatelessWidget {
       (t(9), Icons.search, const SearchPage()),
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('رفيق المسلم')),
+      appBar: AppBar(title: const Text('رفيق مسلم')),
       endDrawer: const SideMenu(),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        const Text('السلام عليكم ورحمة الله وبركاته', style: TextStyle(fontSize: 18)),
-        const SizedBox(height: 12),
+      bottomNavigationBar: NavigationBar(
+          onDestinationSelected: (i) {
+            if (i > 0) open(context, [const Mushaf(), const AzkarList(), const PrayerPage()][i - 1]);
+          },
+          destinations: [
+            const NavigationDestination(icon: Icon(Icons.home), label: 'الرئيسية'),
+            const NavigationDestination(icon: Icon(Icons.auto_stories), label: 'المصحف'),
+            NavigationDestination(icon: const Icon(Icons.auto_awesome), label: t(2)),
+            const NavigationDestination(icon: Icon(Icons.mosque), label: 'الصلاة'),
+          ]),
+      body: ListView(padding: const EdgeInsets.all(12), children: [
+        const Header(),
+        const SizedBox(height: 8),
         const NextPrayer(),
         GridView.count(
-          crossAxisCount: prefs.getInt('cols') ?? 2,
+          crossAxisCount: prefs.getInt('cols') ?? 3,
+          childAspectRatio: (prefs.getInt('cols') ?? 3) == 4 ? .7 : .9,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           children: [
             for (final (title, icon, page) in items)
-              Card(
-                child: InkWell(
-                  onTap: () => open(context, page),
-                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Icon(icon, size: 96 / (prefs.getInt('cols') ?? 2), color: Color(prefs.getInt('ic') ?? 0xFFC9A23F)),
-                    Text(title, textAlign: TextAlign.center),
-                  ]),
-                ),
-              ),
+              Tile(title, icon, () => open(context, page), 100 / (prefs.getInt('cols') ?? 3), Color(prefs.getInt('ic') ?? 0xFFD4AF5A)),
           ],
         ),
       ]),

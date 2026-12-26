@@ -142,7 +142,7 @@ class _SideMenuState extends State<SideMenu> {
           ),
           SwitchListTile(
             title: const Text('زخرفة إسلامية'),
-            value: prefs.getBool('zk_on') ?? true,
+            value: prefs.getBool('zk_on') ?? false,
             onChanged: (v) async { await prefs.setBool('zk_on', v); changed(); },
           ),
           const Text('لون الأيقونات'),
@@ -153,7 +153,7 @@ class _SideMenuState extends State<SideMenu> {
           const Text('عدد الأيقونات في الصف'),
           SegmentedButton<int>(
             segments: const [ButtonSegment(value: 2, label: Text('2')), ButtonSegment(value: 3, label: Text('3')), ButtonSegment(value: 4, label: Text('4'))],
-            selected: {prefs.getInt('cols') ?? 2},
+            selected: {prefs.getInt('cols') ?? 3},
             onSelectionChanged: (v) async { await prefs.setInt('cols', v.first); changed(); },
           ),
           const Text('حجم الخط'),

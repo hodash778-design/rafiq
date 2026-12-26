@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:hijri/hijri_calendar.dart';
 import 'package:path_provider/path_provider.dart';
 import 'azkar.dart';
+import 'design.dart';
 import 'library.dart';
 import 'main.dart';
 import 'more.dart';
@@ -216,7 +217,7 @@ class _SebhaState extends State<Sebha> {
   @override
   Widget build(BuildContext context) {
     final all = {...base, ...prefs.getStringList('zk') ?? <String>[]}.toList();
-    final style = prefs.getInt('sebha') ?? 0;
+    final style = prefs.getInt('sebha') ?? 1;
     final color = Theme.of(context).colorScheme.primary;
     return page(
         'المسبحة',
@@ -247,7 +248,7 @@ class _SebhaState extends State<Sebha> {
               },
               child: Center(
                   child: style == 1
-                      ? Wrap(spacing: 4, runSpacing: 4, alignment: WrapAlignment.center, children: [for (var i = 0; i < 33; i++) CircleAvatar(radius: 15, backgroundColor: i < n % 33 ? const Color(0xFFC9A23F) : color)])
+                      ? Beads(n)
                       : Container(
                           width: 230,
                           height: 230,
