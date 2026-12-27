@@ -15,6 +15,7 @@ import 'design.dart';
 import 'prophets.dart';
 import 'extra2.dart';
 import 'v14.dart';
+import 'update.dart';
 import 'practice.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:just_audio_background/just_audio_background.dart';
@@ -160,6 +161,7 @@ class Home extends StatelessWidget {
             const NavigationDestination(icon: Icon(Icons.mosque), label: 'الصلاة'),
           ]),
       body: ListView(padding: const EdgeInsets.all(12), children: [
+        const UpdateCheck(),
         const Header(),
         const SizedBox(height: 8),
         const NextPrayer(),
