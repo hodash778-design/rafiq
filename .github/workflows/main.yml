@@ -1,4 +1,4 @@
-name: Rafiq v19
+name: Rafiq 1.0
 on: [push, workflow_dispatch]
 jobs:
   apk:
@@ -11,7 +11,7 @@ jobs:
         with: {distribution: temurin, java-version: "17"}
       - uses: subosito/flutter-action@v2
         with: {channel: stable}
-      - run: flutter create --platforms=android --project-name rafiq_al_muslim .
+      - run: flutter create --platforms=android --org com.rafiqmuslim --project-name rafiq_al_muslim .
       - run: rm -rf test
       - run: for f in android/app/src/main/res/mipmap-*/ic_launcher.png; do cp assets/icon.png "$f"; done
       - name: Sounds
@@ -45,8 +45,20 @@ jobs:
           PY
       - run: grep -q "android.permission.INTERNET" android/app/src/main/AndroidManifest.xml
       - run: flutter pub get
+      - name: Signing key
+        env: {KEYSTORE_B64: "${{ secrets.KEYSTORE_B64 }}"}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "::error::أضف KEYSTORE_B64 و KEY_PASS في Settings > Secrets > Actions"; exit 1; fi
+          echo "$KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > android/app/rafiq.p12
+          cat >> android/app/build.gradle.kts <<'G'
+          android {
+              signingConfigs { create("rafiq") { storeFile = file("rafiq.p12"); storeType = "pkcs12"; storePassword = System.getenv("KEY_PASS"); keyAlias = "rafiq"; keyPassword = System.getenv("KEY_PASS") } }
+              buildTypes { getByName("release") { signingConfig = signingConfigs.getByName("rafiq") } }
+          }
+          G
       - run: flutter build apk --release
+        env: {KEY_PASS: "${{ secrets.KEY_PASS }}"}
       - uses: actions/upload-artifact@v4
         with: {name: rafiq-apk, path: build/app/outputs/flutter-apk/app-release.apk}
-      - run: gh release create "v19-${{ github.run_number }}" build/app/outputs/flutter-apk/app-release.apk --title "رفيق مسلم" --notes "تحديث" --latest
+      - run: gh release create "v1.0.0-${{ github.run_number }}" build/app/outputs/flutter-apk/app-release.apk --title "رفيق مسلم" --notes "تحديث" --latest
         env: {GH_TOKEN: "${{ github.token }}"}
