@@ -296,16 +296,20 @@ class _QuizState extends State<Quiz> {
                 ])));
 }
 
-// ===== المنتدى: Firestore، والمنشور لا يظهر إلا بعد موافقة المشرف =====
+// ===== المنتدى: نشر فوري بفلتر تلقائي، وتفاعل وتعليقات وإبلاغ =====
 const posts = 'https://firestore.googleapis.com/v1/projects/rafiq-ff8e4/databases/(default)/documents';
+const banned = ['http', 'www.', 'غبي', 'حمار', 'زبالة', 'يا كلب'];
+const faces = {'like': '👍', 'love': '❤️', 'angry': '😠'};
 
-Future<dynamic> post(String url, Object body, {String? token, bool form = false}) async {
+Future<dynamic> post(String url, Object? body, {String? token, bool form = false, String method = 'POST'}) async {
   final c = HttpClient();
   try {
-    final r = await c.postUrl(Uri.parse(url));
-    r.headers.contentType = form ? ContentType('application', 'x-www-form-urlencoded') : ContentType.json;
+    final r = await c.openUrl(method, Uri.parse(url));
     if (token != null) r.headers.add('Authorization', 'Bearer $token');
-    r.add(utf8.encode(form ? body as String : jsonEncode(body)));
+    if (body != null) {
+      r.headers.contentType = form ? ContentType('application', 'x-www-form-urlencoded') : ContentType.json;
+      r.add(utf8.encode(form ? body as String : jsonEncode(body)));
+    }
     final res = await r.close();
     final data = jsonDecode(await res.transform(utf8.decoder).join());
     if (res.statusCode != 200) throw Exception('${res.statusCode} ${data is Map ? data['error'] : data}');
@@ -315,6 +319,37 @@ Future<dynamic> post(String url, Object body, {String? token, bool form = false}
   }
 }
 
+/// يكتب باسم المستخدم المسجل، ويعرض سبب الفشل إن وجد
+Future<bool> write(BuildContext context, Future<void> Function(String token, String uid) run) async {
+  final refresh = prefs.getString('refresh');
+  if (refresh == null) {
+    open(context, const Login());
+    return false;
+  }
+  try {
+    final t = await post('https://securetoken.googleapis.com/v1/token?key=$firebaseKey', 'grant_type=refresh_token&refresh_token=$refresh', form: true);
+    await run(t['id_token'], t['user_id']);
+    return true;
+  } catch (e) {
+    final m = '$e'.contains('403') ? 'لم يُقبل النص، أو قواعد Firestore الجديدة لم تُنشر بعد' : 'تعذر الإرسال: $e';
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+    return false;
+  }
+}
+
+Future<String?> cleanText(BuildContext context, String title, [String? ready]) async {
+  final text = ready ?? await ask(context, title);
+  if (text == null) return null;
+  if (text.length >= 1000 || banned.any(text.toLowerCase().contains)) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('النص طويل جدًا أو فيه رابط أو لفظ غير لائق')));
+    return null;
+  }
+  return text;
+}
+
+Map textFields(String text) => {'fields': {'text': {'stringValue': text}}};
+Future<List> docs(String path) async => (await post('$posts/$path', null, method: 'GET'))['documents'] as List? ?? [];
+
 class Forum extends StatefulWidget {
   final String? draft;
   const Forum({super.key, this.draft});
@@ -323,14 +358,14 @@ class Forum extends StatefulWidget {
 }
 
 class _ForumState extends State<Forum> {
-  late Future<List<String>> data = load();
+  late Future<List<(String, String)>> data = load();
   @override
   void initState() {
     super.initState();
     if (widget.draft != null) WidgetsBinding.instance.addPostFrameCallback((_) => add(widget.draft));
   }
 
-  Future<List<String>> load() async {
+  Future<List<(String, String)>> load() async {
     final rows = await post('$posts:runQuery', {
       'structuredQuery': {
         'from': [{'collectionId': 'posts'}],
@@ -338,30 +373,27 @@ class _ForumState extends State<Forum> {
         'limit': 100
       }
     }) as List;
-    return [for (final r in rows) if (r['document'] != null) '${r['document']['fields']['text']['stringValue']}'];
+    final found = [for (final r in rows) if (r['document'] != null) r['document']];
+    found.sort((a, b) => '${b['createTime']}'.compareTo('${a['createTime']}'));
+    return [for (final d in found) ('${d['name']}'.split('/').last, '${d['fields']['text']['stringValue']}')];
+  }
+
+  void reload() {
+    if (mounted) setState(() { data = load(); });
   }
 
   Future<void> add([String? ready]) async {
-    final refresh = prefs.getString('refresh');
-    if (refresh == null) {
-      open(context, const Login());
-      return;
-    }
-    final text = ready ?? await ask(context, 'اكتب مشاركتك');
-    if (text == null) return;
-    var message = 'أُرسلت، وستظهر بعد مراجعة المشرف';
-    try {
-      final t = await post('https://securetoken.googleapis.com/v1/token?key=$firebaseKey', 'grant_type=refresh_token&refresh_token=$refresh', form: true);
-      await post('$posts/posts', {'fields': {'text': {'stringValue': text}, 'approved': {'booleanValue': false}}}, token: t['id_token']);
-    } catch (e) {
-      message = '$e'.contains('404') ? 'قاعدة البيانات Firestore غير مفعلة بعد' : '$e'.contains('403') ? 'قواعد Firestore تمنع النشر، ضع القواعد المطلوبة' : 'تعذر الإرسال، سجّل الدخول من جديد: $e';
-    }
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    final text = await cleanText(context, 'اكتب مشاركتك', ready);
+    if (text == null || !mounted) return;
+    final ok = await write(context, (token, uid) async {
+      await post('$posts/posts', {'fields': {'text': {'stringValue': text}, 'approved': {'booleanValue': true}}}, token: token);
+    });
+    if (ok) reload();
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-      appBar: AppBar(title: const Text('المنتدى')),
+      appBar: AppBar(title: const Text('المنتدى'), actions: [IconButton(icon: const Icon(Icons.refresh), onPressed: reload)]),
       floatingActionButton: FloatingActionButton(onPressed: add, child: const Icon(Icons.edit)),
       body: FutureBuilder(
           future: data,
@@ -369,6 +401,79 @@ class _ForumState extends State<Forum> {
             if (s.hasError) return const Center(child: Text('المنتدى غير مفعّل بعد أو لا يوجد إنترنت'));
             if (!s.hasData) return const Center(child: CircularProgressIndicator());
             if (s.data!.isEmpty) return const Center(child: Text('لا توجد مشاركات بعد'));
-            return ListView(children: [for (final x in s.data!) Card(child: Padding(padding: const EdgeInsets.all(14), child: Text(x)))]);
+            return ListView(children: [for (final (id, text) in s.data!) PostCard(id, text, key: ValueKey(id))]);
           }));
+}
+
+class PostCard extends StatefulWidget {
+  final String id, text;
+  const PostCard(this.id, this.text, {super.key});
+  @override
+  State<PostCard> createState() => _PostState();
+}
+
+class _PostState extends State<PostCard> {
+  final counts = <String, int>{};
+  List<String> comments = [];
+  int reports = 0;
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load() async {
+    try {
+      final r = await docs('posts/${widget.id}/reactions');
+      final c = await docs('posts/${widget.id}/comments');
+      final x = await docs('posts/${widget.id}/reports');
+      if (!mounted) return;
+      setState(() {
+        counts.clear();
+        for (final d in r) {
+          final k = '${d['fields']['type']['stringValue']}';
+          counts[k] = (counts[k] ?? 0) + 1;
+        }
+        comments = [for (final d in c) '${d['fields']['text']['stringValue']}'];
+        reports = x.length;
+      });
+    } catch (_) {}
+  }
+
+  Future<void> send(String path, String Function(String uid) doc, Map fields) async {
+    final ok = await write(context, (token, uid) async {
+      final d = doc(uid);
+      await post('$posts/posts/${widget.id}/$path${d.isEmpty ? '' : '/$d'}', fields, token: token, method: d.isEmpty ? 'POST' : 'PATCH');
+    });
+    if (ok && path == 'reports' && mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم الإبلاغ')));
+    if (ok) await load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (reports >= 3) return const SizedBox();
+    return Card(
+        child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(widget.text, style: const TextStyle(fontSize: 18, height: 1.8)),
+              Row(children: [
+                for (final f in faces.entries)
+                  TextButton(onPressed: () => send('reactions', (uid) => uid, {'fields': {'type': {'stringValue': f.key}}}), child: Text('${f.value} ${counts[f.key] ?? 0}')),
+                const Spacer(),
+                IconButton(
+                    icon: const Icon(Icons.flag_outlined),
+                    tooltip: 'إبلاغ',
+                    onPressed: () => send('reports', (uid) => uid, {'fields': {}})),
+              ]),
+              for (final c in comments) Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text('💬 $c')),
+              TextButton.icon(
+                  icon: const Icon(Icons.comment),
+                  label: const Text('أضف تعليقًا'),
+                  onPressed: () async {
+                    final text = await cleanText(context, 'تعليقك');
+                    if (text != null) await send('comments', (_) => '', textFields(text));
+                  }),
+            ])));
+  }
 }

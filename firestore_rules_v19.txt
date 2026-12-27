@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function clean(t) {
+      return t is string && t.size() > 0 && t.size() < 1000
+        && !t.lower().matches('(?s).*(http|www[.]|غبي|حمار|زبالة|يا كلب).*');
+    }
+    match /posts/{id} {
+      allow read: if resource.data.approved == true;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['text','approved'])
+        && request.resource.data.approved == true
+        && clean(request.resource.data.text);
+      match /comments/{c} {
+        allow read: if true;
+        allow create: if request.auth != null
+          && request.resource.data.keys().hasOnly(['text'])
+          && clean(request.resource.data.text);
+      }
+      match /reactions/{u} {
+        allow read: if true;
+        allow create, update: if request.auth != null && request.auth.uid == u
+          && request.resource.data.type in ['like','love','angry'];
+      }
+      match /reports/{u} {
+        allow read: if true;
+        allow create, update: if request.auth != null && request.auth.uid == u;
+      }
+    }
+  }
+}

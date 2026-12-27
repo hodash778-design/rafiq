@@ -152,7 +152,7 @@ class _LoginState extends State<Login> {
             : code.contains('OPERATION_NOT_ALLOWED') ? 'فعّل Email/Password في Firebase.'
             : 'لم تتم العملية: $code';
       } else if (action == 'sendOobCode') {
-        m = 'أرسلنا رابطًا إلى بريدك';
+        m = 'لو البريد مسجل هيوصلك رابط. افتح الرسائل غير المرغوب فيها (Spam).';
       } else {
         await prefs.setString('email', data['email']);
         await prefs.setString('refresh', data['refreshToken']);
