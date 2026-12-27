@@ -1,4 +1,4 @@
-name: Rafiq v17
+name: Rafiq v18
 on: [push, workflow_dispatch]
 jobs:
   apk:
@@ -48,5 +48,5 @@ jobs:
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with: {name: rafiq-apk, path: build/app/outputs/flutter-apk/app-release.apk}
-      - run: gh release create "v17-${{ github.run_number }}" build/app/outputs/flutter-apk/app-release.apk --title "رفيق مسلم" --notes "تحديث" --latest
+      - run: gh release create "v18-${{ github.run_number }}" build/app/outputs/flutter-apk/app-release.apk --title "رفيق مسلم" --notes "تحديث" --latest
         env: {GH_TOKEN: "${{ github.token }}"}

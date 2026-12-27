@@ -205,17 +205,14 @@ class Zakhrafa extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..style = PaintingStyle.stroke
       ..color = const Color(0x22C9A23F);
-    for (var x = 0.0; x < size.width + 60; x += 60) {
-      for (var y = 0.0; y < size.height + 60; y += 60) {
-        for (final turn in [0.0, pi / 4]) {
-          canvas.save();
-          canvas.translate(x, y);
-          canvas.rotate(turn);
-          canvas.drawRect(Rect.fromCircle(center: Offset.zero, radius: 20), paint);
-          canvas.restore();
-        }
+    for (var x = 30.0; x < size.width + 60; x += 64) {
+      for (var y = 30.0; y < size.height + 60; y += 64) {
+        canvas.drawPath(
+            Path.combine(PathOperation.difference, Path()..addOval(Rect.fromCircle(center: Offset(x, y), radius: 11)),
+                Path()..addOval(Rect.fromCircle(center: Offset(x + 6, y - 4), radius: 10))),
+            paint);
+        canvas.drawCircle(Offset(x + 32, y + 32), 2.5, paint);
       }
     }
   }

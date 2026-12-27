@@ -118,13 +118,11 @@ class Home extends StatelessWidget {
   Widget content(BuildContext context) {
     final items = <(String, IconData, Widget)>[
       ('رفيق', Icons.support_agent, const Rafiq()),
-      if (firebaseKey.isNotEmpty) ('حسابي', Icons.person, const Login()),
       ('قصص الأنبياء', Icons.child_care, const Prophets()),
       ('الحفظ', Icons.school, const Hifz()),
       ('السيرة', Icons.history_edu, const History()),
       ('الاستوديو', Icons.brush, const Studio()),
       ('الأطفال', Icons.child_friendly, const Kids()),
-      ('المنتدى', Icons.forum, const Forum()),
       ('التجويد', Icons.palette, const Tajweed()),
       ('الأدعية', Icons.volunteer_activism, const Duas()),
       ('الأحكام', Icons.balance, const Ahkam()),
@@ -208,7 +206,7 @@ const english = {'المصادر': 'Sources', 'المصحف': 'Mushaf', 'أذك�
 
 // الأهم في الأعلى
 int rank(Widget w) {
-  const order = [SurahList, Mushaf, AzkarList, Reciters, PrayerPage, AfterPrayer, Sebha, Wirds, Duas, Radios];
+  const order = [SurahList, Mushaf, AzkarList, Reciters, PrayerPage, HadithPage, Ahkam, Radios, NamesPage, Tafsir, AfterPrayer, Sebha, Wirds, Duas];
   final i = order.indexOf(w.runtimeType);
   return i < 0 ? order.length : i;
 }

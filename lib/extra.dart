@@ -89,7 +89,11 @@ class _SideMenuState extends State<SideMenu> {
             title: const Text('تذكير الصلاة على النبي ﷺ'),
             value: prefs.getBool('salawat') ?? false,
             onChanged: (v) async {
-              await attempt(context, () => salawat(v));
+              await prefs.setBool('salawat', v);
+              if (mounted) setState(() {});
+              var ok = false;
+              if (context.mounted) await attempt(context, () async => ok = await salawat(v));
+              if (v && !ok) await prefs.setBool('salawat', false);
               if (mounted) setState(() {});
             },
           ),
@@ -140,7 +144,11 @@ class _SideMenuState extends State<SideMenu> {
             title: const Text('أذان الصلوات'),
             value: prefs.getBool('adhan') ?? false,
             onChanged: (v) async {
-              await attempt(context, () => scheduleAdhan(v));
+              await prefs.setBool('adhan', v);
+              if (mounted) setState(() {});
+              var ok = false;
+              if (context.mounted) await attempt(context, () async => ok = await scheduleAdhan(v));
+              if (v && !ok) await prefs.setBool('adhan', false);
               if (mounted) setState(() {});
             },
           ),

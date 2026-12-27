@@ -36,14 +36,14 @@ Future<bool> scheduleAdhan(bool on) async {
   final last = prefs.getInt('adhanDone') ?? 0;
   if (on && prefs.getString('adhanAt') == mark && DateTime.now().millisecondsSinceEpoch - last < 7 * 86400000) return true;
   await prefs.remove('adhanAt');
-  await clear(1000, 450);
+  await clear(1000, 150);
   if (on) {
     final lat = prefs.getDouble('lat'), lng = prefs.getDouble('lng');
     if (lat == null || lng == null || !await allowed()) return false;
     final p = CalculationMethod.egyptian.getParameters()..madhab = Madhab.shafi;
     final now = DateTime.now();
     var id = 1000;
-    for (var d = 0; d < 90; d++) {
+    for (var d = 0; d < 30; d++) {
       final t = PrayerTimes(Coordinates(lat, lng), DateComponents.from(now.add(Duration(days: d))), p);
       for (final (name, time) in [('الفجر', t.fajr), ('الظهر', t.dhuhr), ('العصر', t.asr), ('المغرب', t.maghrib), ('العشاء', t.isha)]) {
         final slot = id++;

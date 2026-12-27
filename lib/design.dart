@@ -48,18 +48,10 @@ class Skyline extends CustomPainter {
   void paint(Canvas canvas, Size s) {
     final r = Offset.zero & s;
     canvas.drawRect(r, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [deep, Color(0xFF14604A)]).createShader(r));
-    final line = Paint()
-      ..style = PaintingStyle.stroke
-      ..color = const Color(0x1AD4AF5A);
-    for (var x = 24.0; x < s.width; x += 48) {
-      for (var y = 24.0; y < s.height; y += 48) {
-        final star = Path();
-        for (var i = 0; i < 16; i++) {
-          final a = i * pi / 8, d = i.isEven ? 22.0 : 12.0;
-          final p = Offset(x + d * cos(a), y + d * sin(a));
-          i == 0 ? star.moveTo(p.dx, p.dy) : star.lineTo(p.dx, p.dy);
-        }
-        canvas.drawPath(star..close(), line);
+    final dot = Paint()..color = const Color(0x40D4AF5A);
+    for (var x = 20.0; x < s.width; x += 36) {
+      for (var y = 18.0; y < s.height; y += 36) {
+        canvas.drawCircle(Offset(x, y), 2, dot);
       }
     }
     final g = Paint()..color = gold;

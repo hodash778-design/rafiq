@@ -188,6 +188,20 @@ class _MushafState extends State<Mushaf> {
         return Scaffold(
           appBar: AppBar(title: Text('صفحة ${current + 1}'), actions: [
             PopupMenuButton<int>(
+                icon: const Icon(Icons.menu_book),
+                tooltip: 'السور',
+                onSelected: (n) {
+                  var p = 0;
+                  for (var i = 0; i < starts.length; i++) {
+                    final s = starts[i][0] as int, v = starts[i][1] as int;
+                    if (s < n || (s == n && v <= 1)) p = i;
+                  }
+                  stop();
+                  auto = false;
+                  jump(p);
+                },
+                itemBuilder: (_) => [for (var i = 0; i < quran.length; i++) PopupMenuItem(value: i + 1, child: Text('${i + 1}. سورة ${quran[i]['name']}'))]),
+            PopupMenuButton<int>(
                 icon: const Icon(Icons.format_list_numbered),
                 onSelected: jump,
                 itemBuilder: (_) => [for (var j = 0; j < juz.length; j++) PopupMenuItem(value: juz[j] as int, child: Text('الجزء ${j + 1}'))]),
