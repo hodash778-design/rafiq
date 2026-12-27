@@ -1,0 +1,208 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:just_audio/just_audio.dart';
+import 'package:just_audio_background/just_audio_background.dart';
+import 'adhan_alerts.dart';
+import 'extra.dart';
+import 'main.dart';
+import 'more.dart';
+import 'pro.dart';
+
+const appLink = 'https://github.com/hodash778-design/rafiq/releases/latest/download/app-release.apk';
+
+// ===== تلاوة آية واحدة بثلاثة قراء =====
+const ayahReaders = {'العفاسي': 'Alafasy_128kbps', 'الحصري': 'Husary_128kbps', 'المنشاوي': 'Minshawy_Murattal_128kbps'};
+Future<void> playUrl(String url, String title) async {
+  await quranPlayer.setAudioSource(AudioSource.uri(Uri.parse(url), tag: MediaItem(id: url, title: title)));
+  quranPlayer.play();
+}
+
+void ayahSheet(BuildContext c, int s, int v) => showModalBottomSheet(
+    context: c,
+    builder: (_) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          for (final r in ayahReaders.entries)
+            ListTile(
+                leading: const Icon(Icons.play_circle),
+                title: Text('استمع للآية $v بصوت ${r.key}'),
+                onTap: () => playUrl('https://everyayah.com/data/${r.value}/${'$s'.padLeft(3, '0')}${'$v'.padLeft(3, '0')}.mp3', 'آية $v')),
+        ])));
+
+// ===== الإذاعة =====
+class Radios extends StatefulWidget {
+  const Radios({super.key});
+  @override
+  State<Radios> createState() => _RadiosState();
+}
+
+class _RadiosState extends State<Radios> {
+  static const cairo = ('إذاعة القرآن الكريم من القاهرة', 'https://stream.radiojar.com/8s5u5tpdtwzuv');
+  late final data = load();
+  String q = '';
+  Future<List<(String, String)>> load() async {
+    final c = HttpClient();
+    try {
+      final r = await (await c.getUrl(Uri.parse('https://mp3quran.net/api/v3/radios?language=ar'))).close();
+      final l = jsonDecode(await r.transform(utf8.decoder).join())['radios'] as List;
+      return [cairo, for (final x in l) ('${x['name']}', '${x['url']}')];
+    } catch (_) {
+      return [cairo];
+    } finally {
+      c.close();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => page(
+      'الإذاعات',
+      FutureBuilder(
+          future: data,
+          builder: (_, s) {
+            if (!s.hasData) return const Center(child: CircularProgressIndicator());
+            final l = s.data!.where((e) => e.$1.contains(q)).toList();
+            return Column(children: [
+              TextField(decoration: const InputDecoration(labelText: 'ابحث عن إذاعة'), onChanged: (v) => setState(() => q = v)),
+              StreamBuilder(
+                  stream: quranPlayer.playingStream,
+                  builder: (_, p) => IconButton(iconSize: 56, icon: Icon(p.data == true ? Icons.pause_circle : Icons.radio), onPressed: () => quranPlayer.playing ? quranPlayer.pause() : quranPlayer.play())),
+              Expanded(child: ListView.builder(itemCount: l.length, itemBuilder: (_, i) => Card(child: ListTile(leading: const Icon(Icons.sensors), title: Text(l[i].$1), onTap: () => playUrl(l[i].$2, l[i].$1))))),
+            ]);
+          }));
+}
+
+// ===== السبحة: ميدالية مزخرفة وعداد إلكتروني =====
+class Medal extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size s) {
+    final c = s.center(Offset.zero), r = s.width / 2;
+    canvas.drawCircle(c, r, Paint()..shader = const RadialGradient(colors: [Color(0xFF1D7A5C), Color(0xFF042018)]).createShader(Offset.zero & s));
+    final g = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..color = const Color(0xFFE8C872);
+    for (final k in [0.98, 0.9, 0.5]) {
+      canvas.drawCircle(c, r * k, g);
+    }
+    for (var i = 0; i < 16; i++) {
+      final a = i * pi / 8;
+      canvas.drawCircle(c + Offset(cos(a), sin(a)) * r * .7, r * .2, g);
+    }
+  }
+
+  @override
+  bool shouldRepaint(Medal old) => false;
+}
+
+Widget sebhaFace(int style, int n) => style == 2
+    ? SizedBox(width: 260, height: 260, child: CustomPaint(painter: Medal(), child: Center(child: Text('$n', style: const TextStyle(color: Colors.white, fontSize: 52, fontWeight: FontWeight.bold)))))
+    : Container(
+        width: 220,
+        height: 270,
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(110), bottom: Radius.circular(80)),
+            gradient: const LinearGradient(begin: Alignment.topLeft, colors: [Color(0xFF2A2F33), Color(0xFF0B0D0E)]),
+            border: Border.all(color: const Color(0xFFE8C872), width: 4)),
+        child: Column(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+          Container(width: 150, padding: const EdgeInsets.all(8), color: const Color(0xFFB7D3B0), child: Text('$n'.padLeft(5, '0'), textAlign: TextAlign.center, textDirection: TextDirection.ltr, style: const TextStyle(color: Colors.black, fontSize: 34, fontFamily: 'monospace'))),
+          Container(width: 90, height: 90, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0xFFFFE7A3), Color(0xFF9C7A2B)]))),
+        ]));
+
+// ===== إشعارات تذكيرية بفاصل عشوائي بين 50 و240 دقيقة =====
+const reminders = [
+  'قال ﷺ: «أفضل الصلاة بعد الفريضة صلاة الليل» رواه مسلم',
+  'قال ﷺ: «من قال سبحان الله وبحمده في يوم مائة مرة حطت خطاياه» متفق عليه',
+  'قال ﷺ: «والله إني لأستغفر الله وأتوب إليه في اليوم أكثر من سبعين مرة» رواه البخاري',
+  'قال ﷺ: «الصدقة تطفئ الخطيئة كما يطفئ الماء النار» رواه الترمذي',
+  'قال ﷺ: «من صلى علي صلاة صلى الله عليه بها عشرًا» رواه مسلم',
+  'قال ﷺ: «كلمتان خفيفتان على اللسان ثقيلتان في الميزان: سبحان الله وبحمده، سبحان الله العظيم» متفق عليه',
+  'قال ﷺ: «تبسمك في وجه أخيك لك صدقة» رواه الترمذي',
+];
+Future<void> scheduleTips(bool on) async {
+  await initNotes();
+  await clear(500, 40);
+  if (on && await allowed()) {
+    var time = DateTime.now();
+    final r = Random();
+    for (var i = 0; i < 40; i++) {
+      time = time.add(Duration(minutes: 50 + r.nextInt(191)));
+      await at(500 + i, time, 'رفيق مسلم', reminders[r.nextInt(reminders.length)], 'rafiq_bird', 'bird');
+    }
+  }
+  await prefs.setBool('tips', on);
+}
+
+// ===== قصص =====
+const stories = {
+  'آدم': 'أخبر الله ملائكته أنه جاعل في الأرض خليفة. خلق آدم عليه السلام من طين، ونفخ فيه من روحه، وعلّمه أسماء الأشياء كلها، ثم سأل الملائكة عنها فقالوا: سبحانك لا علم لنا إلا ما علمتنا. فأنبأهم آدم بها.\n\nوأمر الله الملائكة بالسجود لآدم سجود تكريم، فسجدوا إلا إبليس أبى واستكبر وقال: أنا خير منه. فطرده الله من رحمته.\n\nوأسكن الله آدم وزوجه حواء الجنة، يأكلان منها حيث شاءا، ونهاهما عن شجرة واحدة. فوسوس لهما الشيطان وأقسم أنه ناصح، فأكلا منها. ندما فورًا وقالا: ربنا ظلمنا أنفسنا وإن لم تغفر لنا وترحمنا لنكونن من الخاسرين. فتاب الله عليهما، وأهبطهما إلى الأرض ليبدأ الإنسان رحلته.\n\nالعبرة: الخطأ يُصلحه الاعتذار والتوبة، والكِبر يُهلك صاحبه.\n(البقرة 30-39، الأعراف 11-25)',
+  'نوح': 'عاش قوم نوح يعبدون أصنامًا سموها ودًّا وسواعًا ويغوث ويعوق ونسرًا. فأرسل الله إليهم نوحًا عليه السلام يدعوهم إلى عبادة الله وحده.\n\nدعاهم ليلًا ونهارًا، سرًّا وجهرًا، ألف سنة إلا خمسين عامًا، وكانوا يضعون أصابعهم في آذانهم، ولم يؤمن معه إلا قليل.\n\nفأمره الله أن يصنع سفينة، فصار يصنعها على اليابسة وقومه يسخرون منه. فلما جاء الأمر انفتحت السماء بالمطر وتفجرت الأرض عيونًا، فركب المؤمنون ومعهم من كل زوجين اثنين، وقال: بسم الله مجراها ومرساها.\n\nونادى نوح ابنه ليركب، فأبى وقال: سآوي إلى جبل يعصمني من الماء. فحال بينهما الموج. ثم أمر الله السماء أن تقلع والأرض أن تبلع ماءها، واستوت السفينة على الجودي.\n\nالعبرة: الصبر في الدعوة، وأن النجاة بالإيمان لا بالنسب.\n(هود 25-48، نوح)',
+  'إبراهيم': 'نشأ إبراهيم عليه السلام بين قوم يعبدون الأصنام، وكان أبوه منهم. فكان يسأل أباه برفق: يا أبت لم تعبد ما لا يسمع ولا يبصر؟\n\nوفي يوم خرج القوم إلى عيدهم، فكسر الأصنام إلا كبيرها. فلما رجعوا وسألوه قال: بل فعله كبيرهم هذا فاسألوهم إن كانوا ينطقون! فعرفوا أنها لا تنطق، لكنهم عاندوا وأشعلوا نارًا عظيمة وألقوه فيها. فقال الله: يا نار كوني بردًا وسلامًا على إبراهيم. فخرج سالمًا.\n\nثم هاجر، وترك هاجر وابنه إسماعيل بوادٍ لا زرع فيه بأمر الله. سعت هاجر بين الصفا والمروة تبحث عن الماء، فنبع زمزم.\n\nولما كبر إسماعيل رأى إبراهيم في المنام أنه يذبحه، فقال الابن: يا أبت افعل ما تؤمر. فلما استسلما فداه الله بذبح عظيم. ثم رفعا معًا قواعد الكعبة.\n\nالعبرة: الثقة بالله وطاعته.\n(الأنبياء 51-70، الصافات 99-111، البقرة 127)',
+  'يونس': 'أرسل الله يونس عليه السلام إلى أهل نينوى، فدعاهم فلم يستجيبوا، فخرج غاضبًا قبل أن يأذن الله له.\n\nركب سفينة، فاضطرب بها البحر، فاقترعوا على من يُلقى، فخرجت القرعة عليه. فالتقمه الحوت.\n\nفي ظلمة الليل والبحر وبطن الحوت نادى: لا إله إلا أنت سبحانك إني كنت من الظالمين. فاستجاب الله له ونجاه من الغم، وألقاه الحوت على الشاطئ ضعيفًا، فأنبت الله عليه شجرة من يقطين تظله.\n\nثم رجع إلى قومه، وكانوا قد آمنوا، وهم مائة ألف أو يزيدون.\n\nالعبرة: لا تيأس، فالتسبيح والدعاء يفرجان الكرب.\n(الأنبياء 87-88، الصافات 139-148)',
+};
+
+// ===== ترتيب الحروف =====
+class Letters extends StatefulWidget {
+  const Letters({super.key});
+  @override
+  State<Letters> createState() => _LettersState();
+}
+
+class _LettersState extends State<Letters> {
+  final words = ['آدم', 'نوح', 'هود', 'صالح', 'إبراهيم', 'يوسف', 'موسى', 'عيسى', 'محمد', 'يونس', 'أيوب', 'داود', 'سليمان', 'مكة', 'رمضان', 'صلاة', 'زكاة', 'قرآن']..shuffle();
+  int i = 0;
+  late List<String> mixed = mix();
+  String typed = '';
+  final used = <int>{};
+  List<String> mix() => words[i].split('')..shuffle();
+  @override
+  Widget build(BuildContext context) => page(
+      'رتب الحروف (${i + 1}/${words.length})',
+      Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Text(typed.isEmpty ? '؟' : typed, style: const TextStyle(fontSize: 40)),
+        Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
+          for (var k = 0; k < mixed.length; k++)
+            FilledButton(
+                onPressed: used.contains(k)
+                    ? null
+                    : () => setState(() {
+                          typed += mixed[k];
+                          used.add(k);
+                        }),
+                child: Text(mixed[k], style: const TextStyle(fontSize: 26)))
+        ]),
+        const SizedBox(height: 20),
+        if (typed == words[i])
+          FilledButton(
+              onPressed: () => setState(() {
+                    i = (i + 1) % words.length;
+                    typed = '';
+                    used.clear();
+                    mixed = mix();
+                  }),
+              child: const Text('أحسنت! التالي'))
+        else
+          TextButton(onPressed: () => setState(() { typed = ''; used.clear(); }), child: const Text('امسح')),
+      ]));
+}
+
+class PrayerGuide extends StatelessWidget {
+  const PrayerGuide({super.key});
+  static const steps = [
+    ('التكبير', 'الله أكبر'),
+    ('الاستفتاح', 'سبحانك اللهم وبحمدك، وتبارك اسمك، وتعالى جدك، ولا إله غيرك'),
+    ('القراءة', 'أعوذ بالله من الشيطان الرجيم، ثم الفاتحة، ثم ما تيسر من القرآن'),
+    ('الركوع', 'سبحان ربي العظيم (ثلاثًا)'),
+    ('الرفع', 'سمع الله لمن حمده، ربنا ولك الحمد'),
+    ('السجود', 'سبحان ربي الأعلى (ثلاثًا)'),
+    ('بين السجدتين', 'رب اغفر لي'),
+    ('التشهد', 'التحيات لله والصلوات والطيبات، السلام عليك أيها النبي ورحمة الله وبركاته، السلام علينا وعلى عباد الله الصالحين، أشهد أن لا إله إلا الله، وأشهد أن محمدًا عبده ورسوله'),
+    ('الصلاة الإبراهيمية', 'اللهم صل على محمد وعلى آل محمد كما صليت على إبراهيم وعلى آل إبراهيم إنك حميد مجيد، اللهم بارك على محمد وعلى آل محمد كما باركت على إبراهيم وعلى آل إبراهيم إنك حميد مجيد'),
+    ('التسليم', 'السلام عليكم ورحمة الله، يمينًا ثم يسارًا'),
+  ];
+  @override
+  Widget build(BuildContext context) => page('كيف أصلي', ListView(children: [for (final (a, b) in steps) Card(child: ListTile(title: Text(a), subtitle: Text(b, style: const TextStyle(fontSize: 19, height: 1.9))))]));
+}

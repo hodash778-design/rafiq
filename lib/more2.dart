@@ -9,6 +9,7 @@ import 'extra.dart';
 import 'main.dart';
 import 'more.dart';
 import 'pro.dart';
+import 'plus.dart';
 
 // تلاوات أحمد كاسب من أرشيف الإنترنت
 class Kaseb extends StatefulWidget {
@@ -38,7 +39,19 @@ class _KasebState extends State<Kaseb> {
       c.close();
     }
     if (out.isEmpty) throw Exception('empty');
-    return [for (final e in out.entries) (e.key, e.value)];
+    final q = await asset('quran') as List;
+    int order(String n) {
+      var best = 999, len = 0;
+      for (var i = 0; i < q.length; i++) {
+        final name = bare('${q[i]['name']}');
+        if (name.length > len && bare(n).contains('سورة $name')) {
+          best = i;
+          len = name.length;
+        }
+      }
+      return best;
+    }
+    return [for (final e in out.entries) (e.key, e.value)]..sort((a, b) => order(a.$1).compareTo(order(b.$1)));
   }
 
   @override
@@ -62,6 +75,14 @@ class _KasebState extends State<Kaseb> {
           }));
 }
 
+const beadShapes = <(String, ShapeBorder)>[
+  ('كروية', CircleBorder()),
+  ('مربعة', RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(8)))),
+  ('مثمنة', BeveledRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(12)))),
+  ('نجمية', StarBorder(points: 8, innerRadiusRatio: .75)),
+  ('بيضاوية', OvalBorder(eccentricity: .8)),
+];
+
 // خيط سبحة تتحرك حباته مع كل ضغطة
 class Strand extends StatelessWidget {
   final int count;
@@ -84,9 +105,13 @@ class Strand extends StatelessWidget {
                             var x = (i + v) * 40.0;
                             if (i >= 3) x += box.maxWidth - 280;
                             if (i == 2) x = 80 + v * (box.maxWidth - 200 - 0);
-                            return Positioned(left: x, top: 110 - x * .25, child: Container(width: 40, height: 40, decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(center: const Alignment(-.4, -.4), colors: [Colors.white, color, Colors.black87], stops: const [0, .35, 1]))));
+                            return Positioned(left: x, top: 110 - x * .25, child: Container(width: 40, height: 40, decoration: ShapeDecoration(shape: beadShapes[prefs.getInt('shape') ?? 0].$2, gradient: RadialGradient(center: const Alignment(-.4, -.4), colors: [Colors.white, color, Colors.black87], stops: const [0, .35, 1]))));
                           }()
                       ])))),
+      Wrap(spacing: 6, children: [
+        for (var k = 0; k < beadShapes.length; k++)
+          ChoiceChip(label: Text(beadShapes[k].$1), selected: (prefs.getInt('shape') ?? 0) == k, onSelected: (_) async { await prefs.setInt('shape', k); refresh.value++; })
+      ]),
       Wrap(children: [
         for (final c in [0xFF14A37F, 0xFFD4AF5A, 0xFFEEEEEE, 0xFF222222, 0xFF8E2C48, 0xFF2B5C9E])
           IconButton(icon: Icon(Icons.circle, color: Color(c)), onPressed: () async { await prefs.setInt('bead', c); refresh.value++; })

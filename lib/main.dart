@@ -14,6 +14,8 @@ import 'tajweed.dart';
 import 'design.dart';
 import 'prophets.dart';
 import 'extra2.dart';
+import 'v14.dart';
+import 'practice.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'adhan_alerts.dart';
@@ -36,6 +38,7 @@ Future<void> main() async {
     if (prefs.getBool('adhan') ?? false) await scheduleAdhan(true);
     if (prefs.getBool('salawat') ?? false) await salawat(true);
     await scheduleFriday();
+    if (prefs.getBool('tips') ?? false) await scheduleTips(true);
   } catch (e) {
     debugPrint('$e');
   }
@@ -126,6 +129,9 @@ class Home extends StatelessWidget {
       ('الأدعية', Icons.volunteer_activism, const Duas()),
       ('الأحكام', Icons.balance, const Ahkam()),
       ('أورادي', Icons.flag, const Wirds()),
+      ('الإذاعة', Icons.radio, const Radios()),
+      ('التفسير', Icons.menu_book, const Tafsir()),
+      ('المصادر', Icons.info, const Sources()),
       ('المصحف', Icons.auto_stories, const Mushaf()),
       ('أذكار بعد الصلاة', Icons.done_all, const AfterPrayer()),
       ('المفضلة', Icons.favorite, const Favorites()),
@@ -156,16 +162,12 @@ class Home extends StatelessWidget {
         const Header(),
         const SizedBox(height: 8),
         const NextPrayer(),
-        Card(
-            child: ListTile(
-                leading: const Icon(Icons.campaign, color: Color(0xFF25D366)),
-                title: const Text('قناة رفيق مسلم على واتساب'),
-                onTap: () => launchUrl(Uri.parse('https://whatsapp.com/channel/0029VbEmtHk002TGC3bnfi12'), mode: LaunchMode.externalApplication))),
+        const DailyVerse(),
         Card(
             child: ListTile(
                 leading: const Icon(Icons.volunteer_activism),
                 title: const Text('التطبيق صدقة جارية، شاركه لتنال أجر الدلالة على الخير'),
-                onTap: () => launchUrl(Uri.https('wa.me', '/', {'text': 'جرّب تطبيق رفيق مسلم: قرآن وأذكار ومواقيت. انشره صدقة جارية.'}), mode: LaunchMode.externalApplication))),
+                onTap: () => launchUrl(Uri.https('wa.me', '/', {'text': 'جرّب تطبيق رفيق مسلم: قرآن وأذكار ومواقيت. انشره صدقة جارية.\n$appLink'}), mode: LaunchMode.externalApplication))),
         GridView.count(
           crossAxisCount: prefs.getInt('cols') ?? 3,
           childAspectRatio: (prefs.getInt('cols') ?? 3) == 4 ? .7 : .9,
@@ -173,10 +175,30 @@ class Home extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           children: [
             for (final (title, icon, page) in items)
-              Tile(title, icon, () => open(context, page), 100 / (prefs.getInt('cols') ?? 3), Color(prefs.getInt('ic') ?? 0xFFD4AF5A)),
+              Tile((prefs.getString('ui') ?? 'ar') == 'ar' ? title : english[title] ?? title, icon, () => open(context, page), 100 / (prefs.getInt('cols') ?? 3), Color(prefs.getInt('ic') ?? 0xFFD4AF5A)),
           ],
         ),
       ]),
     );
   }
 }
+
+class Tafsir extends StatelessWidget {
+  const Tafsir({super.key});
+  @override
+  Widget build(BuildContext context) => page(
+      'التفسير الميسر',
+      loaded('quran', (q) => ListView.builder(
+          itemCount: q.length,
+          itemBuilder: (_, i) => ListTile(
+              title: Text('سورة ${q[i]['name']}'),
+              onTap: () => open(context, page('تفسير سورة ${q[i]['name']}', loaded('quran_tf', (tf) => ListView.builder(
+                  padding: const EdgeInsets.all(12),
+                  itemCount: (q[i]['verses'] as List).length,
+                  itemBuilder: (_, v) => Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(children: [
+                        Text('${q[i]['verses'][v]['text']} ﴿${v + 1}﴾', textAlign: TextAlign.center, style: const TextStyle(fontFamily: 'AmiriQuran', fontSize: 23, height: 2.1)),
+                        SelectableText('${tf[i]['verses'][v]['translation']}', style: const TextStyle(height: 1.9)),
+                      ])))))))))));
+}
+
+const english = {'المصادر': 'Sources', 'المصحف': 'Mushaf', 'أذكار بعد الصلاة': 'After Prayer', 'المفضلة': 'Favorites', 'الأحكام': 'Rulings', 'أورادي': 'My Wird', 'الأدعية': 'Duas', 'رفيق': 'رفيق', 'حسابي': 'Account', 'التجويد': 'Tajweed', 'قصص الأنبياء': 'Prophets', 'الحفظ': 'Memorize', 'السيرة': 'Seerah', 'الاستوديو': 'Studio', 'الأطفال': 'Kids', 'المنتدى': 'Forum', 'الإذاعة': 'Radio', 'التفسير': 'Tafsir'};

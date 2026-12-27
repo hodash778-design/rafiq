@@ -10,6 +10,8 @@ import 'more.dart';
 import 'plus.dart';
 import 'pro.dart';
 import 'prophets.dart';
+import 'practice.dart';
+import 'v14.dart';
 
 const quranStyle = TextStyle(fontFamily: 'AmiriQuran', fontSize: 24, height: 2.2);
 
@@ -79,7 +81,7 @@ class _MemorizeState extends State<Memorize> {
               return Card(
                   child: InkWell(
                       onTap: () => setState(() => shown.contains(i) ? shown.remove(i) : shown.add(i)),
-                      child: Padding(padding: const EdgeInsets.all(12), child: Text(shown.contains(i) ? '$text ﴿${i + 1}﴾' : '${text.split(' ').first} ……… ﴿${i + 1}﴾', textAlign: TextAlign.center, style: quranStyle))));
+                      child: Padding(padding: const EdgeInsets.all(12), child: Column(children: [Text(shown.contains(i) ? '$text ﴿${i + 1}﴾' : '${text.split(' ').first} ……… ﴿${i + 1}﴾', textAlign: TextAlign.center, style: quranStyle), TextButton.icon(icon: const Icon(Icons.mic), label: const Text('اسمع وسجّل وقارن'), onPressed: () => open(context, Practice(widget.number, i + 1, text)))]))));
             }));
   }
 }
@@ -177,6 +179,7 @@ class _StudioState extends State<Studio> {
             },
             child: const Text('اكتب نصك')),
         FilledButton(onPressed: share, child: const Text('مشاركة كصورة')),
+        OutlinedButton(onPressed: () => open(context, Forum(draft: text)), child: const Text('نشر النص في المنتدى')),
       ]));
 }
 
@@ -191,6 +194,8 @@ class Kids extends StatelessWidget {
         link(context, 'أحفظ قصار السور', Icons.school, const Hifz()),
         link(context, 'أسبّح', Icons.touch_app, const Sebha()),
         link(context, 'مسابقة', Icons.quiz, const Quiz()),
+        link(context, 'لعبة ترتيب الحروف', Icons.extension, const Letters()),
+        link(context, 'كيف أصلي', Icons.mosque, const PrayerGuide()),
         const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('أتعلم الصلاة:\n1. أتوضأ وأستقبل القبلة وأنوي.\n2. أكبر: الله أكبر.\n3. أقرأ الفاتحة وسورة.\n4. أركع: سبحان ربي العظيم.\n5. أرفع: سمع الله لمن حمده، ربنا ولك الحمد.\n6. أسجد مرتين: سبحان ربي الأعلى.\n7. أتشهد ثم أسلّم.', style: TextStyle(fontSize: 18, height: 2)))),
       ]));
 }
@@ -202,7 +207,21 @@ class Quiz extends StatefulWidget {
 }
 
 class _QuizState extends State<Quiz> {
-  static const questions = [
+  static const all = [
+    ('ما اسم أم النبي ﷺ؟', ['آمنة', 'خديجة', 'فاطمة'], 0),
+    ('أين ولد النبي ﷺ؟', ['المدينة', 'مكة', 'الطائف'], 1),
+    ('ما أطول سورة؟', ['النساء', 'آل عمران', 'البقرة'], 2),
+    ('من بنى السفينة؟', ['نوح', 'هود', 'صالح'], 0),
+    ('من كليم الله؟', ['عيسى', 'موسى', 'داود'], 1),
+    ('ما قبلة المسلمين؟', ['المسجد النبوي', 'الأقصى', 'الكعبة'], 2),
+    ('كم ركعة في المغرب؟', ['ثلاث', 'أربع', 'اثنتان'], 0),
+    ('أول سورة في المصحف؟', ['البقرة', 'الفاتحة', 'الناس'], 1),
+    ('من صاحب النبي في الغار؟', ['عمر', 'علي', 'أبو بكر'], 2),
+    ('ما آية قوم صالح؟', ['الناقة', 'العصا', 'الطير'], 0),
+    ('من علمه الله منطق الطير؟', ['يوسف', 'سليمان', 'زكريا'], 1),
+    ('كم جزءًا في القرآن؟', ['20', '40', '30'], 2),
+    ('من الملَك الذي نزل بالوحي؟', ['جبريل', 'ميكائيل', 'إسرافيل'], 0),
+    ('ما أقصر سورة؟', ['الإخلاص', 'الكوثر', 'العصر'], 1),
     ('كم عدد أركان الإسلام؟', ['خمسة', 'ستة', 'أربعة'], 0),
     ('من أول الأنبياء؟', ['نوح', 'آدم', 'إبراهيم'], 1),
     ('كم عدد سور القرآن؟', ['100', '120', '114'], 2),
@@ -211,6 +230,46 @@ class _QuizState extends State<Quiz> {
     ('في أي شهر نصوم؟', ['شعبان', 'رجب', 'رمضان'], 2),
   ];
   int i = 0, score = 0;
+  late List<(String, List<String>, int)> questions = next();
+  @override
+  void initState() {
+    super.initState();
+    fetch();
+  }
+
+  // أسئلة جديدة من ملف على GitHub، تُضاف دون تحديث التطبيق
+  Future<void> fetch() async {
+    final c = HttpClient();
+    try {
+      final r = await (await c.getUrl(Uri.parse('https://raw.githubusercontent.com/hodash778-design/rafiq/main/questions.json'))).close();
+      final list = jsonDecode(await r.transform(utf8.decoder).join()) as List;
+      final online = [for (final x in list) ('${x[0]}', List<String>.from(x[1]), x[2] as int)];
+      final seen = prefs.getStringList('seen') ?? [];
+      final fresh = online.where((x) => !seen.contains(x.$1)).take(6).toList()..shuffle();
+      if (mounted && i == 0 && fresh.isNotEmpty) {
+        setState(() => questions = [...fresh, ...questions].take(6).toList());
+        prefs.setStringList('seen', [...seen, for (final x in fresh) x.$1]);
+      }
+    } catch (_) {
+    } finally {
+      c.close();
+    }
+  }
+
+  // لا يتكرر سؤال حتى تنتهي كل الأسئلة
+  List<(String, List<String>, int)> next() {
+    var seen = prefs.getStringList('seen') ?? [];
+    var left = all.where((x) => !seen.contains(x.$1)).toList();
+    if (left.length < 6) {
+      seen = [];
+      left = [...all];
+    }
+    left.shuffle();
+    final take = left.take(6).toList();
+    prefs.setStringList('seen', [...seen, for (final x in take) x.$1]);
+    return take;
+  }
+
   @override
   Widget build(BuildContext context) => page(
       'مسابقة',
@@ -218,7 +277,10 @@ class _QuizState extends State<Quiz> {
           child: i == questions.length
               ? Column(mainAxisSize: MainAxisSize.min, children: [
                   Text('أحسنت! $score من ${questions.length}', style: const TextStyle(fontSize: 24)),
-                  FilledButton(onPressed: () => setState(() => i = score = 0), child: const Text('مرة أخرى')),
+                  FilledButton(onPressed: () => setState(() {
+                        i = score = 0;
+                        questions = next();
+                      }), child: const Text('مرة أخرى')),
                 ])
               : Column(mainAxisSize: MainAxisSize.min, children: [
                   Text(questions[i].$1, style: const TextStyle(fontSize: 22)),
@@ -246,7 +308,7 @@ Future<dynamic> post(String url, Object body, {String? token, bool form = false}
     r.add(utf8.encode(form ? body as String : jsonEncode(body)));
     final res = await r.close();
     final data = jsonDecode(await res.transform(utf8.decoder).join());
-    if (res.statusCode != 200) throw Exception('${res.statusCode}');
+    if (res.statusCode != 200) throw Exception('${res.statusCode} ${data is Map ? data['error'] : data}');
     return data;
   } finally {
     c.close();
@@ -254,13 +316,20 @@ Future<dynamic> post(String url, Object body, {String? token, bool form = false}
 }
 
 class Forum extends StatefulWidget {
-  const Forum({super.key});
+  final String? draft;
+  const Forum({super.key, this.draft});
   @override
   State<Forum> createState() => _ForumState();
 }
 
 class _ForumState extends State<Forum> {
   late Future<List<String>> data = load();
+  @override
+  void initState() {
+    super.initState();
+    if (widget.draft != null) WidgetsBinding.instance.addPostFrameCallback((_) => add(widget.draft));
+  }
+
   Future<List<String>> load() async {
     final rows = await post('$posts:runQuery', {
       'structuredQuery': {
@@ -272,20 +341,20 @@ class _ForumState extends State<Forum> {
     return [for (final r in rows) if (r['document'] != null) '${r['document']['fields']['text']['stringValue']}'];
   }
 
-  Future<void> add() async {
+  Future<void> add([String? ready]) async {
     final refresh = prefs.getString('refresh');
     if (refresh == null) {
       open(context, const Login());
       return;
     }
-    final text = await ask(context, 'اكتب مشاركتك');
+    final text = ready ?? await ask(context, 'اكتب مشاركتك');
     if (text == null) return;
     var message = 'أُرسلت، وستظهر بعد مراجعة المشرف';
     try {
       final t = await post('https://securetoken.googleapis.com/v1/token?key=$firebaseKey', 'grant_type=refresh_token&refresh_token=$refresh', form: true);
       await post('$posts/posts', {'fields': {'text': {'stringValue': text}, 'approved': {'booleanValue': false}}}, token: t['id_token']);
-    } catch (_) {
-      message = 'تعذر الإرسال. سجّل الدخول من جديد وتأكد من الإنترنت.';
+    } catch (e) {
+      message = '$e'.contains('404') ? 'قاعدة البيانات Firestore غير مفعلة بعد' : '$e'.contains('403') ? 'قواعد Firestore تمنع النشر، ضع القواعد المطلوبة' : 'تعذر الإرسال، سجّل الدخول من جديد: $e';
     }
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }

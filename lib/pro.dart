@@ -12,6 +12,7 @@ import 'library.dart';
 import 'main.dart';
 import 'plus.dart';
 import 'more2.dart';
+import 'v14.dart';
 import 'more.dart';
 
 Future<String?> ask(BuildContext context, String title) {
@@ -65,7 +66,7 @@ class _RecitersState extends State<Reciters> {
               });
             return Column(children: [
               TextField(decoration: InputDecoration(labelText: 'ابحث بين ${s.data!.length} قارئ'), onChanged: (v) => setState(() => q = v)),
-              Card(child: ListTile(leading: const Icon(Icons.star), title: const Text('الشيخ أحمد كاسب'), onTap: () => open(context, const Kaseb()))),
+              if (bare('أحمد كاسب').contains(bare(q))) ListTile(leading: const Icon(Icons.mic), title: const Text('أحمد كاسب'), onTap: () => open(context, const Kaseb())),
               Expanded(
                   child: ListView.builder(
                       itemCount: l.length,
@@ -108,8 +109,8 @@ class _PlayerState extends State<Player> {
   @override
   void initState() {
     super.initState();
-    getApplicationDocumentsDirectory().then((d) {
-      if (mounted) setState(() => dir = d.path);
+    voiceDir().then((d) {
+      if (mounted) setState(() => dir = d);
     });
     asset('quran').then((q) {
       if (mounted) setState(() => quran = q);
@@ -230,9 +231,9 @@ class _SebhaState extends State<Sebha> {
         ListView(padding: const EdgeInsets.all(16), children: [
           DropdownButton<String>(isExpanded: true, value: z, items: [for (final x in all) DropdownMenuItem(value: x, child: Text(x, overflow: TextOverflow.ellipsis))], onChanged: (v) => setState(() => z = v!)),
           Text(z, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22)),
-          TextButton.icon(
+          FilledButton.icon(
               icon: const Icon(Icons.add),
-              label: const Text('اكتب ذكرك'),
+              label: const Text('أضف ذكرك الخاص'),
               onPressed: () async {
                 final v = await ask(context, 'اكتب الذكر');
                 if (v == null) return;
@@ -248,27 +249,26 @@ class _SebhaState extends State<Sebha> {
               }),
           const SizedBox(height: 20),
           GestureDetector(
+              onHorizontalDragEnd: (d) {
+                if ((d.primaryVelocity ?? 0) > 0) {
+                  SystemSound.play(SystemSoundType.click);
+                  HapticFeedback.lightImpact();
+                  set(n + 1);
+                }
+              },
               onTap: () {
+                SystemSound.play(SystemSoundType.click);
                 HapticFeedback.mediumImpact();
                 set(n + 1);
               },
               child: Center(
-                  child: style == 3
-                      ? Strand(n)
-                      : style == 1
-                      ? Beads(n)
-                      : Container(
-                          width: 230,
-                          height: 230,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(shape: BoxShape.circle, color: color, border: Border.all(color: const Color(0xFFC9A23F), width: style == 2 ? 18 : 6)),
-                          child: Text(style == 2 ? '☪\n$n' : '$n', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 48))))),
+                  child: style == 3 ? Strand(n) : style == 1 ? Beads(n) : sebhaFace(style, n))),
           Text('العدد: $n  •  المتبقي: ${(prefs.getInt('goal') ?? 33) - n % (prefs.getInt('goal') ?? 33)}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 22)),
           Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
             for (final g in [33, 100, 1000])
               ChoiceChip(label: Text('$g'), selected: (prefs.getInt('goal') ?? 33) == g, onSelected: (_) async { await prefs.setInt('goal', g); setState(() {}); })
           ]),
-          TextButton(onPressed: () => set(0), child: const Text('تصفير')),
+          OutlinedButton.icon(onPressed: () => set(0), icon: const Icon(Icons.restart_alt), label: const Text('تصفير العداد')),
         ]));
   }
 }
@@ -399,7 +399,7 @@ class Ahkam extends StatelessWidget {
         StatefulBuilder(
             builder: (_, update) => ListView(children: [
                   TextField(decoration: const InputDecoration(labelText: 'ابحث في الأحكام'), onChanged: (v) => update(() => q = v.trim())),
-                  const Padding(padding: EdgeInsets.all(12), child: Text('ملخصات أولية لم يراجعها مختص. ارجع لأهل العلم في الفتوى.')),
+                  const Padding(padding: EdgeInsets.all(12), child: Text('للمسائل الخاصة اسأل أهل العلم المختصين.')),
                   for (final e in topics.entries.where((e) => e.key.contains(q) || e.value.contains(q)))
                     ExpansionTile(key: ValueKey(e.key), title: Text(e.key), children: [Padding(padding: const EdgeInsets.all(14), child: SelectableText(e.value, style: const TextStyle(height: 2)))])
                 ])));
@@ -472,5 +472,15 @@ class _WirdsState extends State<Wirds> {
               })
       ]),
     );
+  }
+}
+
+Future<String> voiceDir() async {
+  try {
+    final d = Directory("/storage/emulated/0/Download/Rafiq's voice");
+    await d.create(recursive: true);
+    return d.path;
+  } catch (_) {
+    return (await getApplicationDocumentsDirectory()).path;
   }
 }

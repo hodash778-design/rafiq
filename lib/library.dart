@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'v14.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'azkar.dart';
 import 'main.dart';
@@ -83,6 +85,16 @@ class _MushafState extends State<Mushaf> {
   ScrollController scroll = ScrollController();
   Timer? timer;
   double speed = prefs.getDouble('speed') ?? 1;
+  bool auto = false;
+  PageController? pages;
+  int? pagesStart;
+  PageController pageFor(int p) {
+    if (pagesStart != p || pages == null) {
+      pagesStart = p;
+      pages = PageController(initialPage: p);
+    }
+    return pages!;
+  }
   final data = Future.wait([asset('quran'), asset('pages')]);
 
   void stop() {
@@ -136,11 +148,11 @@ class _MushafState extends State<Mushaf> {
     var c = starts[p][0] as int, v = starts[p][1] as int;
     final end = p + 1 < starts.length ? starts[p + 1] : [115, 1];
     final blocks = <Widget>[];
-    var text = StringBuffer();
+    var spans = <InlineSpan>[];
     void flush() {
-      if (text.isEmpty) return;
-      blocks.add(Text(text.toString(), textAlign: TextAlign.justify, style: const TextStyle(fontFamily: 'AmiriQuran', fontSize: 23, height: 2.2)));
-      text = StringBuffer();
+      if (spans.isEmpty) return;
+      blocks.add(Text.rich(TextSpan(children: spans), textAlign: TextAlign.justify, style: const TextStyle(fontFamily: 'AmiriQuran', fontSize: 23, height: 2.2, color: Colors.black)));
+      spans = [];
     }
 
     while (c < end[0] || (c == end[0] && v < end[1])) {
@@ -149,18 +161,19 @@ class _MushafState extends State<Mushaf> {
         flush();
         blocks.add(Card(child: Center(child: Text('سورة ${quran[c - 1]['name']}', style: const TextStyle(fontSize: 22)))));
         if (c != 1 && c != 9) {
-          blocks.add(const Text('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ', textAlign: TextAlign.center, style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 22)));
+          blocks.add(const Text('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ', textAlign: TextAlign.center, style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 22, color: Colors.black)));
         }
       }
-      text.write('${verses[v - 1]['text']} ﴿$v﴾ ');
+      final sn = c, an = v;
+      spans.add(TextSpan(text: '${verses[v - 1]['text']} ﴿$v﴾ ', recognizer: LongPressGestureRecognizer()..onLongPress = () => ayahSheet(context, sn, an)));
       if (++v > verses.length) {
         c++;
         v = 1;
       }
     }
     flush();
-    blocks.add(Text('— ${p + 1} —', textAlign: TextAlign.center));
-    return Padding(key: keys.putIfAbsent(p, GlobalKey.new), padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: blocks));
+    blocks.add(Center(child: Container(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 2), decoration: BoxDecoration(color: const Color(0xFF4F8A5B), borderRadius: BorderRadius.circular(12)), child: Text('${p + 1}', style: const TextStyle(color: Colors.white)))));
+    return Container(color: const Color(0xFFFFFDF5), key: keys.putIfAbsent(p, GlobalKey.new), padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: blocks));
   }
 
   @override
@@ -191,7 +204,8 @@ class _MushafState extends State<Mushaf> {
                 onSelected: jump,
                 itemBuilder: (_) => [for (final m in marks) PopupMenuItem(value: int.parse(m), child: Text('صفحة ${int.parse(m) + 1}'))]),
           ]),
-          bottomNavigationBar: SafeArea(
+          floatingActionButton: auto ? null : FloatingActionButton.small(onPressed: () { setState(() { pages = null; auto = true; start = current; keys.clear(); scroll = ScrollController(); }); toggle(); }, child: const Icon(Icons.keyboard_double_arrow_down)),
+          bottomNavigationBar: !auto ? null : SafeArea(
               child: Row(children: [
             IconButton(iconSize: 38, icon: Icon(timer == null ? Icons.play_circle : Icons.pause_circle), onPressed: toggle),
             Expanded(
@@ -203,21 +217,21 @@ class _MushafState extends State<Mushaf> {
                       prefs.setDouble('speed', v);
                       setState(() => speed = v);
                     })),
+            IconButton(icon: const Icon(Icons.close), onPressed: () => setState(() { stop(); auto = false; start = current; })),
           ])),
-          body: NotificationListener<ScrollEndNotification>(
-            onNotification: (_) {
-              track();
-              return false;
-            },
-            child: Directionality(
+          body: Directionality(
               textDirection: TextDirection.rtl,
-              child: ListView.builder(
-                  key: ValueKey(start),
-                  controller: scroll,
-                  itemCount: starts.length - start,
-                  itemBuilder: (_, i) => sheet(quran, starts, start + i)),
-            ),
-          ),
+              child: auto
+                  ? ListView.builder(controller: scroll, itemCount: starts.length - start, itemBuilder: (_, i) => sheet(quran, starts, start + i))
+                  : PageView.builder(
+                      key: ValueKey(start),
+                      controller: pageFor(start),
+                      itemCount: starts.length,
+                      onPageChanged: (p) {
+                        prefs.setInt(store, p);
+                        setState(() => current = p);
+                      },
+                      itemBuilder: (_, p) => SingleChildScrollView(child: sheet(quran, starts, p)))),
         );
       });
 }

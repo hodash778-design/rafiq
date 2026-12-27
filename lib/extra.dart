@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'main.dart';
 import 'more.dart';
 import 'pro.dart';
+import 'v14.dart';
 import 'adhan_alerts.dart';
 
 final notes = FlutterLocalNotificationsPlugin();
@@ -59,7 +60,7 @@ class SideMenu extends StatefulWidget {
 
 class _SideMenuState extends State<SideMenu> {
   static const langs = {
-    'ar': 'بدون', 'tf': 'التفسير الميسر', 'en': 'English', 'fr': 'Français', 'es': 'Español',
+    'ar': 'بدون', 'en': 'English', 'fr': 'Français', 'es': 'Español',
     'id': 'Indonesia', 'bn': 'বাংলা', 'ru': 'Русский', 'sv': 'Svenska',
     'tr': 'Türkçe', 'ur': 'اردو', 'zh': '中文'
   };
@@ -112,6 +113,29 @@ class _SideMenuState extends State<SideMenu> {
               if (mounted) setState(() {});
             },
           ),
+          ListTile(
+            leading: const Icon(Icons.alarm_add),
+            title: const Text('منبه صلاة على النبي في وقت محدد'),
+            onTap: () async {
+              final t = await showTimePicker(context: context, initialTime: TimeOfDay.now(), builder: (c, w) => MediaQuery(data: MediaQuery.of(c).copyWith(alwaysUse24HourFormat: false), child: w!));
+              if (t == null || !context.mounted) return;
+              await attempt(context, () async {
+                final now = DateTime.now();
+                var at1 = DateTime(now.year, now.month, now.day, t.hour, t.minute);
+                if (!at1.isAfter(now)) at1 = at1.add(const Duration(days: 1));
+                await initNotes();
+                if (!await allowed()) return false;
+                await at(600 + t.hour * 60 + t.minute, at1, 'صلِّ على النبي ﷺ', 'اللهم صل وسلم على نبينا محمد', 'salawat_voice', 'salawat', DateTimeComponents.time);
+                return true;
+              });
+            },
+          ),
+          SwitchListTile(
+            title: const Text('تذكيرات إيمانية بصوت العصفور'),
+            value: prefs.getBool('tips') ?? false,
+            onChanged: (v) async { await scheduleTips(v); if (mounted) setState(() {}); },
+          ),
+          ListTile(leading: const Icon(Icons.campaign, color: Color(0xFF25D366)), title: const Text('قناة رفيق مسلم على واتساب'), onTap: () => launchUrl(Uri.parse('https://whatsapp.com/channel/0029VbEmtHk002TGC3bnfi12'), mode: LaunchMode.externalApplication)),
           SwitchListTile(
             title: const Text('أذان الصلوات'),
             value: prefs.getBool('adhan') ?? false,
@@ -177,10 +201,10 @@ class _SideMenuState extends State<SideMenu> {
             items: [for (final e in ui.entries) DropdownMenuItem(value: e.key, child: Text(e.value[0]))],
             onChanged: (v) async { await prefs.setString('ui', v!); changed(); },
           ),
-          const Text('التفسير أو ترجمة القرآن'),
+          const Text('ترجمة القرآن'),
           DropdownButton<String>(
             isExpanded: true,
-            value: prefs.getString('lang') ?? 'ar',
+            value: prefs.getString('lang') == 'tf' ? 'ar' : prefs.getString('lang') ?? 'ar',
             items: [for (final e in langs.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
             onChanged: (v) async { await prefs.setString('lang', v!); changed(); },
           ),

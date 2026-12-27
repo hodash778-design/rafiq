@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'main.dart';
 import 'more.dart';
+import 'v14.dart';
+import 'stories2.dart';
 
 // القصة: تمهيد قصير، ثم الآيات نفسها مع التفسير الميسر
 const prophets = [
@@ -47,7 +49,7 @@ class Story extends StatelessWidget {
   @override
   Widget build(BuildContext context) => page(
       p.$1,
-      loaded('quran', (q) => loaded('quran_tf', (tf) => ListView.builder(
+      (stories[p.$1] ?? stories2[p.$1]) != null ? SingleChildScrollView(padding: const EdgeInsets.all(18), child: SelectableText((stories[p.$1] ?? stories2[p.$1])!, style: const TextStyle(fontSize: 20, height: 2.1))) : loaded('quran', (q) => loaded('quran_tf', (tf) => ListView.builder(
           padding: const EdgeInsets.all(14),
           itemCount: p.$5 - p.$4 + 2,
           itemBuilder: (_, i) {

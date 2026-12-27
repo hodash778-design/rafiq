@@ -123,7 +123,8 @@ class _RafiqState extends State<Rafiq> {
 }
 
 class Login extends StatefulWidget {
-  const Login({super.key});
+  final bool create;
+  const Login({super.key, this.create = false});
   @override
   State<Login> createState() => _LoginState();
 }
@@ -176,17 +177,22 @@ class _LoginState extends State<Login> {
   Widget build(BuildContext context) {
     final user = prefs.getString('email');
     return page(
-        'حسابي',
+        widget.create ? 'إنشاء حساب جديد' : 'تسجيل الدخول',
         ListView(padding: const EdgeInsets.all(16), children: [
           if (user != null) ...[
             Text('مسجل باسم $user'),
             TextButton(onPressed: () async { await prefs.remove('email'); await prefs.remove('refresh'); setState(() {}); }, child: const Text('تسجيل الخروج')),
+          ] else if (widget.create) ...[
+            TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'البريد الجديد')),
+            TextField(controller: pass, obscureText: true, decoration: const InputDecoration(labelText: 'كلمة سر جديدة (6 حروف على الأقل)')),
+            const SizedBox(height: 12),
+            FilledButton(onPressed: busy ? null : () => send('signUp', creds), child: const Text('إنشاء الحساب')),
           ] else ...[
             TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'البريد')),
             TextField(controller: pass, obscureText: true, decoration: const InputDecoration(labelText: 'كلمة السر')),
             const SizedBox(height: 12),
             FilledButton(onPressed: busy ? null : () => send('signInWithPassword', creds), child: const Text('دخول')),
-            OutlinedButton(onPressed: busy ? null : () => send('signUp', creds), child: const Text('حساب جديد')),
+            OutlinedButton(onPressed: () async { await Navigator.push(context, MaterialPageRoute(builder: (_) => const Login(create: true))); setState(() {}); }, child: const Text('حساب جديد')),
             TextButton(onPressed: busy ? null : () => send('sendOobCode', {'requestType': 'PASSWORD_RESET', 'email': email.text.trim()}), child: const Text('نسيت كلمة السر')),
           ],
           Text(message),
