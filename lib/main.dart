@@ -146,16 +146,19 @@ class Home extends StatelessWidget {
       (t(9), Icons.search, const SearchPage()),
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('رفيق مسلم')),
+      appBar: AppBar(
+          title: const Text('رفيق مسلم'),
+          leading: IconButton(icon: const Icon(Icons.account_circle, size: 30), onPressed: () => open(context, const Login()))),
       endDrawer: const SideMenu(),
       bottomNavigationBar: NavigationBar(
           onDestinationSelected: (i) {
-            if (i > 0) open(context, [const Mushaf(), const AzkarList(), const PrayerPage()][i - 1]);
+            if (i > 0) open(context, [const Mushaf(), const AzkarList(), const Forum(), const PrayerPage()][i - 1]);
           },
           destinations: [
             const NavigationDestination(icon: Icon(Icons.home), label: 'الرئيسية'),
             const NavigationDestination(icon: Icon(Icons.auto_stories), label: 'المصحف'),
             NavigationDestination(icon: const Icon(Icons.auto_awesome), label: t(2)),
+            const NavigationDestination(icon: Icon(Icons.forum), label: 'المنتدى'),
             const NavigationDestination(icon: Icon(Icons.mosque), label: 'الصلاة'),
           ]),
       body: ListView(padding: const EdgeInsets.all(12), children: [
@@ -174,7 +177,7 @@ class Home extends StatelessWidget {
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           children: [
-            for (final (title, icon, page) in items)
+            for (final (title, icon, page) in [...items]..sort((a, b) => rank(a.$3).compareTo(rank(b.$3))))
               Tile((prefs.getString('ui') ?? 'ar') == 'ar' ? title : english[title] ?? title, icon, () => open(context, page), 100 / (prefs.getInt('cols') ?? 3), Color(prefs.getInt('ic') ?? 0xFFD4AF5A)),
           ],
         ),
@@ -202,3 +205,10 @@ class Tafsir extends StatelessWidget {
 }
 
 const english = {'المصادر': 'Sources', 'المصحف': 'Mushaf', 'أذكار بعد الصلاة': 'After Prayer', 'المفضلة': 'Favorites', 'الأحكام': 'Rulings', 'أورادي': 'My Wird', 'الأدعية': 'Duas', 'رفيق': 'رفيق', 'حسابي': 'Account', 'التجويد': 'Tajweed', 'قصص الأنبياء': 'Prophets', 'الحفظ': 'Memorize', 'السيرة': 'Seerah', 'الاستوديو': 'Studio', 'الأطفال': 'Kids', 'المنتدى': 'Forum', 'الإذاعة': 'Radio', 'التفسير': 'Tafsir'};
+
+// الأهم في الأعلى
+int rank(Widget w) {
+  const order = [SurahList, Mushaf, AzkarList, Reciters, PrayerPage, AfterPrayer, Sebha, Wirds, Duas, Radios];
+  final i = order.indexOf(w.runtimeType);
+  return i < 0 ? order.length : i;
+}

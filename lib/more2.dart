@@ -88,7 +88,9 @@ class Strand extends StatelessWidget {
   final int count;
   const Strand(this.count, {super.key});
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder(valueListenable: refresh, builder: (context, _, __) => beads(context));
+
+  Widget beads(BuildContext context) {
     final color = Color(prefs.getInt('bead') ?? 0xFF14A37F);
     return Column(children: [
       Text('$count', style: const TextStyle(fontSize: 52, fontWeight: FontWeight.bold)),

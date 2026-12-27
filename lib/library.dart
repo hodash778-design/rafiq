@@ -159,7 +159,7 @@ class _MushafState extends State<Mushaf> {
       final verses = quran[c - 1]['verses'] as List;
       if (v == 1) {
         flush();
-        blocks.add(Card(child: Center(child: Text('سورة ${quran[c - 1]['name']}', style: const TextStyle(fontSize: 22)))));
+        blocks.add(Text('سورة ${quran[c - 1]['name']}', textAlign: TextAlign.center, style: const TextStyle(fontFamily: 'AmiriQuran', fontSize: 24, color: Colors.black)));
         if (c != 1 && c != 9) {
           blocks.add(const Text('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ', textAlign: TextAlign.center, style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 22, color: Colors.black)));
         }
@@ -172,8 +172,8 @@ class _MushafState extends State<Mushaf> {
       }
     }
     flush();
-    blocks.add(Center(child: Container(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 2), decoration: BoxDecoration(color: const Color(0xFF4F8A5B), borderRadius: BorderRadius.circular(12)), child: Text('${p + 1}', style: const TextStyle(color: Colors.white)))));
-    return Container(color: const Color(0xFFFFFDF5), key: keys.putIfAbsent(p, GlobalKey.new), padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: blocks));
+    blocks.add(Text('${p + 1}', textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54)));
+    return Container(color: const Color(0xFFFFFDF5), constraints: BoxConstraints(minHeight: MediaQuery.of(context).size.height - 110), key: keys.putIfAbsent(p, GlobalKey.new), padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: blocks));
   }
 
   @override
@@ -206,7 +206,7 @@ class _MushafState extends State<Mushaf> {
           ]),
           floatingActionButton: auto ? null : FloatingActionButton.small(onPressed: () { setState(() { pages = null; auto = true; start = current; keys.clear(); scroll = ScrollController(); }); toggle(); }, child: const Icon(Icons.keyboard_double_arrow_down)),
           bottomNavigationBar: !auto ? null : SafeArea(
-              child: Row(children: [
+              child: SizedBox(height: 64, child: Row(children: [
             IconButton(iconSize: 38, icon: Icon(timer == null ? Icons.play_circle : Icons.pause_circle), onPressed: toggle),
             Expanded(
                 child: Slider(
@@ -218,7 +218,7 @@ class _MushafState extends State<Mushaf> {
                       setState(() => speed = v);
                     })),
             IconButton(icon: const Icon(Icons.close), onPressed: () => setState(() { stop(); auto = false; start = current; })),
-          ])),
+          ]))),
           body: Directionality(
               textDirection: TextDirection.rtl,
               child: auto
