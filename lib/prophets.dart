@@ -1,3 +1,4 @@
+import 'searchable.dart';
 import 'package:flutter/material.dart';
 import 'main.dart';
 import 'more.dart';
@@ -37,10 +38,11 @@ class Prophets extends StatelessWidget {
   @override
   Widget build(BuildContext context) => page(
       'قصص الأنبياء',
-      GridView.count(crossAxisCount: 3, padding: const EdgeInsets.all(8), children: [
+      Searchable((match) => GridView.count(crossAxisCount: 3, padding: const EdgeInsets.all(8), children: [
         for (final p in prophets)
+          if (match(p.$1))
           Card(child: InkWell(onTap: () => open(context, Story(p)), child: Center(child: Text(p.$1, textAlign: TextAlign.center, style: const TextStyle(fontSize: 18)))))
-      ]));
+      ])));
 }
 
 class Story extends StatelessWidget {

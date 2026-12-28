@@ -1,3 +1,4 @@
+import 'searchable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -23,6 +24,8 @@ import 'adhan_alerts.dart';
 import 'dart:async';
 import 'reminders.dart';
 import 'companions.dart';
+import 'fun.dart';
+import 'hsearch.dart';
 import 'package:adhan/adhan.dart';
 
 late SharedPreferences prefs;
@@ -160,6 +163,9 @@ class Home extends StatelessWidget {
       ('رفيق', Icons.support_agent, const Rafiq()),
       ('الصحابة', Icons.groups, const Companions()),
       ('المساجد', Icons.mosque, const Mosques()),
+      ('بحث الأحاديث', Icons.manage_search, const HadithSearch()),
+      ('المسابقة', Icons.quiz, const RafiqQuiz()),
+      ('صورتي', Icons.face, const Avatars()),
       ('قصص الأنبياء', Icons.child_care, const Prophets()),
       ('الحفظ', Icons.school, const Hifz()),
       ('السيرة', Icons.history_edu, const History()),
@@ -188,7 +194,7 @@ class Home extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
           title: const Text('رفيق مسلم'),
-          leading: IconButton(icon: const Icon(Icons.account_circle, size: 30), onPressed: () => open(context, const Login())),
+          leading: IconButton(icon: myAvatar() ?? const Icon(Icons.account_circle, size: 30), onPressed: () => open(context, const Login())),
           actions: [Builder(builder: (c) => IconButton(icon: const Icon(Icons.settings), onPressed: () => Scaffold.of(c).openEndDrawer()))]),
       endDrawer: const SideMenu(),
       bottomNavigationBar: NavigationBar(
@@ -241,9 +247,13 @@ class Tafsir extends StatelessWidget {
   @override
   Widget build(BuildContext context) => page(
       'التفسير الميسر',
-      loaded('quran', (q) => ListView.builder(
-          itemCount: q.length,
-          itemBuilder: (_, i) => ListTile(
+      loaded('quran', (q) => Searchable((match) {
+          final shown = [for (var n = 0; n < q.length; n++) if (match('${q[n]['name']}')) n];
+          return ListView.builder(
+          itemCount: shown.length,
+          itemBuilder: (_, n) {
+            final i = shown[n];
+            return ListTile(
               title: Text('سورة ${q[i]['name']}'),
               onTap: () => open(context, page('تفسير سورة ${q[i]['name']}', loaded('quran_tf', (tf) => ListView.builder(
                   padding: const EdgeInsets.all(12),
@@ -251,10 +261,12 @@ class Tafsir extends StatelessWidget {
                   itemBuilder: (_, v) => Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(children: [
                         Text('${q[i]['verses'][v]['text']} ﴿${v + 1}﴾', textAlign: TextAlign.center, style: const TextStyle(fontFamily: 'AmiriQuran', fontSize: 23, height: 2.1)),
                         SelectableText('${tf[i]['verses'][v]['translation']}', style: const TextStyle(height: 1.9)),
-                      ])))))))))));
+                      ]))))))));
+          });
+        })));
 }
 
-const english = {'المصادر': 'Sources', 'المصحف': 'Mushaf', 'أذكار بعد الصلاة': 'After Prayer', 'المفضلة': 'Favorites', 'الأحكام': 'Rulings', 'أورادي': 'My Wird', 'الأدعية': 'Duas', 'رفيق': 'رفيق', 'حسابي': 'Account', 'التجويد': 'Tajweed', 'قصص الأنبياء': 'Prophets', 'الحفظ': 'Memorize', 'السيرة': 'Seerah', 'الاستوديو': 'Studio', 'الأطفال': 'Kids', 'المنتدى': 'Forum', 'الإذاعة': 'Radio', 'التفسير': 'Tafsir'};
+const english = {'الصحابة': 'Companions', 'المساجد': 'Mosques', 'المسابقة': 'Quiz', 'صورتي': 'My Photo', 'بحث الأحاديث': 'Hadith Search', 'المصادر': 'Sources', 'المصحف': 'Mushaf', 'أذكار بعد الصلاة': 'After Prayer', 'المفضلة': 'Favorites', 'الأحكام': 'Rulings', 'أورادي': 'My Wird', 'الأدعية': 'Duas', 'رفيق': 'رفيق', 'حسابي': 'Account', 'التجويد': 'Tajweed', 'قصص الأنبياء': 'Prophets', 'الحفظ': 'Memorize', 'السيرة': 'Seerah', 'الاستوديو': 'Studio', 'الأطفال': 'Kids', 'المنتدى': 'Forum', 'الإذاعة': 'Radio', 'التفسير': 'Tafsir'};
 
 // الأهم في الأعلى
 int rank(Widget w) {

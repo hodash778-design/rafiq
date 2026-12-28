@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'main.dart';
 import 'autoscroll.dart';
+import 'plus.dart';
 
 class SurahList extends StatefulWidget {
   const SurahList({super.key});
@@ -11,6 +12,7 @@ class SurahList extends StatefulWidget {
 }
 
 class _SurahListState extends State<SurahList> {
+  String q = '';
   final data = rootBundle.loadString('assets/quran.json').then((s) => jsonDecode(s) as List);
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -27,20 +29,25 @@ class _SurahListState extends State<SurahList> {
               open(context, SurahPage(all[i]));
               setState(() {});
             }
+            final shown = [for (var i = 0; i < all.length; i++) if (bare('${all[i]['name']}').contains(bare(q))) i];
             return Column(children: [
+              TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'ابحث عن سورة'), onChanged: (v) => setState(() => q = v.trim())),
               if (last != null)
                 TextButton(
                     onPressed: () => go(last),
                     child: Text('متابعة: سورة ${all[last]['name']}')),
               Expanded(
                 child: ListView.builder(
-                  itemCount: all.length,
-                  itemBuilder: (_, i) => ListTile(
+                  itemCount: shown.length,
+                  itemBuilder: (_, n) {
+                    final i = shown[n];
+                    return ListTile(
                     leading: Text('${i + 1}'),
                     title: Text('سورة ${all[i]['name']}'),
                     subtitle: Text('${(all[i]['verses'] as List).length} آية • ${all[i]['type'] == 'meccan' ? 'مكية' : 'مدنية'}'),
                     onTap: () => go(i),
-                  ),
+                    );
+                  },
                 ),
               ),
             ]);

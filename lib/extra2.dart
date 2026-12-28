@@ -1,3 +1,5 @@
+import 'fun.dart';
+import 'searchable.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as dui;
@@ -129,7 +131,7 @@ class History extends StatelessWidget {
           appBar: AppBar(title: const Text('السيرة والتاريخ'), bottom: const TabBar(tabs: [Tab(text: 'السيرة'), Tab(text: 'التاريخ'), Tab(text: 'الصحابة')])),
           body: TabBarView(children: [
             for (final list in [seerah, history, companions])
-              ListView(children: [for (final (a, b) in list) Card(child: ListTile(title: Text(a), subtitle: Text(b, style: const TextStyle(height: 1.8))))])
+              Searchable((match) => ListView(children: [for (final (a, b) in list) if (match('$a $b')) Card(child: ListTile(title: Text(a), subtitle: Text(b, style: const TextStyle(height: 1.8))))]))
           ])));
 }
 
@@ -146,6 +148,8 @@ class _StudioState extends State<Studio> {
   String text = 'رَبِّ زِدْنِي عِلْمًا\n[طه: 114]';
   Color bg = colors.first;
   double size = 28;
+  int mode = 0;
+  static const ready = ['رَبِّ زِدْنِي عِلْمًا\n[طه: 114]', 'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ\n[الرعد: 28]', 'إِنَّ مَعَ الْعُسْرِ يُسْرًا\n[الشرح: 6]'];
 
   Future<void> share() async {
     final box = card.currentContext!.findRenderObject() as RenderRepaintBoundary;
@@ -164,12 +168,22 @@ class _StudioState extends State<Studio> {
             key: card,
             child: Container(
                 padding: const EdgeInsets.all(28),
-                decoration: BoxDecoration(color: bg, border: Border.all(color: const Color(0xFFD4AF5A), width: 6), borderRadius: BorderRadius.circular(24)),
+                decoration: BoxDecoration(
+                    color: mode == 2 ? const Color(0xFFF7EFDA) : bg,
+                    gradient: mode == 1 ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [bg, const Color(0xFF9C7A2B)]) : null,
+                    border: Border.all(color: const Color(0xFFD4AF5A), width: 6),
+                    borderRadius: mode == 3 ? const BorderRadius.vertical(top: Radius.circular(160), bottom: Radius.circular(18)) : BorderRadius.circular(24)),
                 child: Column(children: [
                   const Text('☪', style: TextStyle(color: Color(0xFFD4AF5A), fontSize: 34)),
-                  Text(text, textAlign: TextAlign.center, style: TextStyle(fontFamily: 'AmiriQuran', color: Colors.white, fontSize: size, height: 2)),
+                  Text(text, textAlign: TextAlign.center, style: TextStyle(fontFamily: 'AmiriQuran', color: mode == 2 ? bg : Colors.white, fontSize: size, height: 2)),
                   const Text('رفيق مسلم', style: TextStyle(color: Color(0xFFD4AF5A))),
                 ]))),
+        Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
+          for (final (i, n) in const ['سادة', 'متدرج', 'فاتح', 'قبة'].indexed) ChoiceChip(label: Text(n), selected: mode == i, onSelected: (_) => setState(() => mode = i)),
+        ]),
+        Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
+          for (final (i, r) in ready.indexed) ActionChip(label: Text('آية ${i + 1}'), onPressed: () => setState(() => text = r)),
+        ]),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [for (final c in colors) IconButton(icon: Icon(Icons.circle, color: c, size: 34), onPressed: () => setState(() => bg = c))]),
         Slider(min: 18, max: 44, value: size, onChanged: (v) => setState(() => size = v)),
         OutlinedButton(
@@ -328,6 +342,7 @@ Future<bool> write(BuildContext context, Future<void> Function(String token, Str
   }
   try {
     final t = await post('https://securetoken.googleapis.com/v1/token?key=$firebaseKey', 'grant_type=refresh_token&refresh_token=$refresh', form: true);
+    await prefs.setString('uid', '${t['user_id']}');
     await run(t['id_token'], t['user_id']);
     return true;
   } catch (e) {
@@ -350,6 +365,29 @@ Future<String?> cleanText(BuildContext context, String title, [String? ready]) a
 Map textFields(String text) => {'fields': {'text': {'stringValue': text}}};
 Future<List> docs(String path) async => (await post('$posts/$path', null, method: 'GET'))['documents'] as List? ?? [];
 
+/// الاسم الثنائي، يُطلب مرة واحدة
+Future<String?> forumName(BuildContext context) async {
+  final saved = prefs.getString('forumName');
+  if (saved != null) return saved;
+  final v = await cleanText(context, 'اكتب اسمك الثنائي');
+  if (v == null) return null;
+  final name = v.trim();
+  if (name.split(RegExp(r'\s+')).length < 2 || name.length >= 40) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اكتب الاسم الأول واسم العائلة')));
+    return null;
+  }
+  await prefs.setString('forumName', name);
+  return name;
+}
+
+String field(Map d, String k) => '${(d['fields']?[k] as Map?)?.values.first ?? ''}';
+
+bool alive(Map d) {
+  final days = int.tryParse(field(d, 'days'));
+  final made = DateTime.tryParse('${d['createTime']}');
+  return days == null || made == null || DateTime.now().isBefore(made.add(Duration(days: days)));
+}
+
 class Forum extends StatefulWidget {
   final String? draft;
   const Forum({super.key, this.draft});
@@ -358,14 +396,14 @@ class Forum extends StatefulWidget {
 }
 
 class _ForumState extends State<Forum> {
-  late Future<List<(String, String)>> data = load();
+  late Future<List<(String, String, Map)>> data = load();
   @override
   void initState() {
     super.initState();
     if (widget.draft != null) WidgetsBinding.instance.addPostFrameCallback((_) => add(widget.draft));
   }
 
-  Future<List<(String, String)>> load() async {
+  Future<List<(String, String, Map)>> load() async {
     final rows = await post('$posts:runQuery', {
       'structuredQuery': {
         'from': [{'collectionId': 'posts'}],
@@ -375,7 +413,7 @@ class _ForumState extends State<Forum> {
     }) as List;
     final found = [for (final r in rows) if (r['document'] != null) r['document']];
     found.sort((a, b) => '${b['createTime']}'.compareTo('${a['createTime']}'));
-    return [for (final d in found) ('${d['name']}'.split('/').last, '${d['fields']['text']['stringValue']}')];
+    return [for (final d in found) if (alive(d as Map)) ('${d['name']}'.split('/').last, field(d, 'text'), d)];
   }
 
   void reload() {
@@ -385,8 +423,16 @@ class _ForumState extends State<Forum> {
   Future<void> add([String? ready]) async {
     final text = await cleanText(context, 'اكتب مشاركتك', ready);
     if (text == null || !mounted) return;
+    final name = await forumName(context);
+    if (name == null || !mounted) return;
+    final days = await showDialog<int>(
+        context: context,
+        builder: (d) => SimpleDialog(title: const Text('يختفي المنشور بعد'), children: [
+              for (final (n, label) in const [(1, 'يوم'), (2, 'يومين'), (3, '3 أيام')]) SimpleDialogOption(onPressed: () => Navigator.pop(d, n), child: Text(label)),
+            ]));
+    if (days == null || !mounted) return;
     final ok = await write(context, (token, uid) async {
-      await post('$posts/posts', {'fields': {'text': {'stringValue': text}, 'approved': {'booleanValue': true}}}, token: token);
+      await post('$posts/posts', {'fields': {'text': {'stringValue': text}, 'approved': {'booleanValue': true}, 'name': {'stringValue': name}, 'uid': {'stringValue': uid}, 'avatar': {'integerValue': '${prefs.getInt('avatar') ?? 0}'}, 'days': {'integerValue': '$days'}}}, token: token);
     });
     if (ok) reload();
   }
@@ -401,13 +447,15 @@ class _ForumState extends State<Forum> {
             if (s.hasError) return const Center(child: Text('المنتدى غير مفعّل بعد أو لا يوجد إنترنت'));
             if (!s.hasData) return const Center(child: CircularProgressIndicator());
             if (s.data!.isEmpty) return const Center(child: Text('لا توجد مشاركات بعد'));
-            return ListView(children: [for (final (id, text) in s.data!) PostCard(id, text, key: ValueKey(id))]);
+            return ListView(children: [for (final (id, text, d) in s.data!) PostCard(id, text, d, reload, key: ValueKey(id))]);
           }));
 }
 
 class PostCard extends StatefulWidget {
   final String id, text;
-  const PostCard(this.id, this.text, {super.key});
+  final Map doc;
+  final VoidCallback onDelete;
+  const PostCard(this.id, this.text, this.doc, this.onDelete, {super.key});
   @override
   State<PostCard> createState() => _PostState();
 }
@@ -415,6 +463,7 @@ class PostCard extends StatefulWidget {
 class _PostState extends State<PostCard> {
   final counts = <String, int>{};
   List<String> comments = [];
+  List<String> who = [];
   int reports = 0;
   @override
   void initState() {
@@ -434,7 +483,8 @@ class _PostState extends State<PostCard> {
           final k = '${d['fields']['type']['stringValue']}';
           counts[k] = (counts[k] ?? 0) + 1;
         }
-        comments = [for (final d in c) '${d['fields']['text']['stringValue']}'];
+        comments = [for (final d in c) field(d, 'name').isEmpty ? field(d, 'text') : '${field(d, 'name')}: ${field(d, 'text')}'];
+        who = [for (final d in r) '${faces[field(d, 'type')] ?? ''} ${field(d, 'name').isEmpty ? 'مستخدم' : field(d, 'name')}'];
         reports = x.length;
       });
     } catch (_) {}
@@ -456,23 +506,47 @@ class _PostState extends State<PostCard> {
         child: Padding(
             padding: const EdgeInsets.all(12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (field(widget.doc, 'name').isNotEmpty)
+                Row(children: [
+                  avatar(int.tryParse(field(widget.doc, 'avatar'))?.clamp(0, 39) ?? 0),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(field(widget.doc, 'name'), style: const TextStyle(fontWeight: FontWeight.bold))),
+                  if (field(widget.doc, 'uid') == prefs.getString('uid'))
+                    IconButton(
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () async {
+                          final ok = await write(context, (token, uid) async {
+                            await post('$posts/posts/${widget.id}', null, token: token, method: 'DELETE');
+                          });
+                          if (ok) widget.onDelete();
+                        }),
+                ]),
               Text(widget.text, style: const TextStyle(fontSize: 18, height: 1.8)),
               Row(children: [
                 for (final f in faces.entries)
-                  TextButton(onPressed: () => send('reactions', (uid) => uid, {'fields': {'type': {'stringValue': f.key}}}), child: Text('${f.value} ${counts[f.key] ?? 0}')),
+                  TextButton(onPressed: () async {
+                    final name = await forumName(context);
+                    if (name != null) await send('reactions', (uid) => uid, {'fields': {'type': {'stringValue': f.key}, 'name': {'stringValue': name}}});
+                  }, child: Text('${f.value} ${counts[f.key] ?? 0}')),
                 const Spacer(),
                 IconButton(
                     icon: const Icon(Icons.flag_outlined),
                     tooltip: 'إبلاغ',
                     onPressed: () => send('reports', (uid) => uid, {'fields': {}})),
               ]),
+              if (who.isNotEmpty)
+                TextButton(
+                    onPressed: () => showDialog(context: context, builder: (_) => SimpleDialog(title: const Text('من تفاعل'), children: [for (final w in who) SimpleDialogOption(child: Text(w))])),
+                    child: const Text('من تفاعل؟')),
               for (final c in comments) Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text('💬 $c')),
               TextButton.icon(
                   icon: const Icon(Icons.comment),
                   label: const Text('أضف تعليقًا'),
                   onPressed: () async {
                     final text = await cleanText(context, 'تعليقك');
-                    if (text != null) await send('comments', (_) => '', textFields(text));
+                    if (text == null || !context.mounted) return;
+                    final name = await forumName(context);
+                    if (name != null) await send('comments', (_) => '', {'fields': {'text': {'stringValue': text}, 'name': {'stringValue': name}}});
                   }),
             ])));
   }

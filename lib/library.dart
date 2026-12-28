@@ -1,3 +1,4 @@
+import 'searchable.dart';
 import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -42,14 +43,15 @@ class Favorites extends StatelessWidget {
         'المفضلة',
         list.isEmpty
             ? const Center(child: Text('اضغط القلب بجانب أي ذكر أو حديث'))
-            : ListView(padding: const EdgeInsets.all(12), children: [
+            : Searchable((match) => ListView(padding: const EdgeInsets.all(12), children: [
                 for (final x in list)
+                  if (match(x))
                   Card(
                       key: ValueKey(x),
                       child: Padding(
                           padding: const EdgeInsets.all(12),
                           child: Column(children: [SelectableText(x), FavButton(x)])))
-              ]));
+              ])));
   }
 }
 

@@ -1,3 +1,4 @@
+import 'hsearch.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -66,6 +67,10 @@ class _RafiqState extends State<Rafiq> {
 
   void reply(String text) {
     final q = bare(text);
+    if (q.contains(bare('حديث'))) {
+      open(context, HadithSearch(text.replaceAll('حديث', '').replaceAll('عن ', '')));
+      return;
+    }
     bool has(List<String> w) => w.any(q.contains);
     final p = (prefs.getInt('page') ?? 0) + 1;
     Widget? go;

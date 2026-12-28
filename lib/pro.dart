@@ -410,6 +410,8 @@ class Ahkam extends StatelessWidget {
   }
 }
 
+String _dq = '';
+
 class Duas extends StatelessWidget {
   const Duas({super.key});
   @override
@@ -419,11 +421,14 @@ class Duas extends StatelessWidget {
           future: asset('azkars'),
           builder: (_, s) => !s.hasData
               ? const Center(child: CircularProgressIndicator())
-              : ListView(children: [
-                  Card(child: ListTile(title: const Text('أدعية القرآن الكريم'), onTap: () => open(context, const QuranDuas()))),
-                  for (final e in (s.data as Map).entries.where((e) => '${e.key}'.contains('دعاء') || '${e.key}'.contains('أدعية')))
-                    ListTile(title: Text(e.key), onTap: () => open(context, ZekrPage(e.key, flatten(e.value).toList())))
-                ])));
+              : StatefulBuilder(builder: (context, set) {
+                  return ListView(children: [
+                    TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'ابحث في الأدعية'), onChanged: (v) => set(() => _dq = v.trim())),
+                    Card(child: ListTile(title: const Text('أدعية القرآن الكريم'), onTap: () => open(context, const QuranDuas()))),
+                    for (final e in (s.data as Map).entries.where((e) => ('${e.key}'.contains('دعاء') || '${e.key}'.contains('أدعية')) && '${e.key}'.contains(_dq)))
+                      ListTile(title: Text(e.key), onTap: () => open(context, ZekrPage(e.key, flatten(e.value).toList())))
+                  ]);
+                })));
 }
 
 class Wirds extends StatefulWidget {

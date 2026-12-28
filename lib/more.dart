@@ -180,16 +180,24 @@ class _ListenState extends State<ListenPage> {
           ])));
 }
 
+String _q = '';
+
 class NamesPage extends StatelessWidget {
   const NamesPage({super.key});
   static const names = 'الرحمن الرحيم الملك القدوس السلام المؤمن المهيمن العزيز الجبار المتكبر الخالق البارئ المصور الغفار القهار الوهاب الرزاق الفتاح العليم القابض الباسط الخافض الرافع المعز المذل السميع البصير الحكم العدل اللطيف الخبير الحليم العظيم الغفور الشكور العلي الكبير الحفيظ المقيت الحسيب الجليل الكريم الرقيب المجيب الواسع الحكيم الودود المجيد الباعث الشهيد الحق الوكيل القوي المتين الولي الحميد المحصي المبدئ المعيد المحيي المميت الحي القيوم الواجد الماجد الواحد الصمد القادر المقتدر المقدم المؤخر الأول الآخر الظاهر الباطن الوالي المتعالي البر التواب المنتقم العفو الرؤوف مالك_الملك ذو_الجلال_والإكرام المقسط الجامع الغني المغني المانع الضار النافع النور الهادي البديع الباقي الوارث الرشيد الصبور';
   @override
   Widget build(BuildContext context) => page(
       t(6),
-      GridView.count(crossAxisCount: 3, childAspectRatio: 1.6, children: [
-        for (final n in names.split(' '))
-          Card(child: Center(child: Text(n.replaceAll('_', ' '), textAlign: TextAlign.center, style: const TextStyle(fontSize: 18))))
-      ]));
+      StatefulBuilder(builder: (context, set) {
+        return Column(children: [
+          TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'ابحث عن اسم'), onChanged: (v) => set(() => _q = v.trim())),
+          Expanded(
+              child: GridView.count(crossAxisCount: 3, childAspectRatio: 1.6, children: [
+            for (final n in names.split(' '))
+              if (n.replaceAll('_', ' ').contains(_q)) Card(child: Center(child: Text(n.replaceAll('_', ' '), textAlign: TextAlign.center, style: const TextStyle(fontSize: 18))))
+          ])),
+        ]);
+      }));
 }
 
 class CalendarPage extends StatelessWidget {
