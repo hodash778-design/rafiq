@@ -100,13 +100,14 @@ class Strand extends StatelessWidget {
               builder: (_, box) => TweenAnimationBuilder<double>(
                   key: ValueKey(count),
                   tween: Tween(begin: count == 0 ? 1 : 0, end: 1),
-                  duration: const Duration(milliseconds: 220),
+                  duration: const Duration(milliseconds: 420),
+                  curve: Curves.easeInOutCubic,
                   builder: (_, v, __) => Stack(children: [
                         for (var i = -1; i < 7; i++)
                           () {
                             var x = (i + v) * 40.0;
                             if (i >= 3) x += box.maxWidth - 280;
-                            if (i == 2) x = 80 + v * (box.maxWidth - 200 - 0);
+                            if (i == 2) x = 80 + v * (box.maxWidth - 240);
                             return Positioned(left: x, top: 110 - x * .25, child: Container(width: 40, height: 40, decoration: ShapeDecoration(shape: beadShapes[prefs.getInt('shape') ?? 0].$2, gradient: RadialGradient(center: const Alignment(-.4, -.4), colors: [Colors.white, color, Colors.black87], stops: const [0, .35, 1]))));
                           }()
                       ])))),

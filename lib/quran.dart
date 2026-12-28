@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'main.dart';
+import 'autoscroll.dart';
 
 class SurahList extends StatefulWidget {
   const SurahList({super.key});
@@ -55,9 +56,10 @@ class SurahPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final verses = surah['verses'] as List;
     final id = surah['id'] as int;
-    return Scaffold(
-      appBar: AppBar(title: Text('سورة ${surah['name']}')),
-      body: SingleChildScrollView(
+    return AutoScrollPage(
+      'سورة ${surah['name']}',
+      (scroll) => SingleChildScrollView(
+        controller: scroll,
         padding: const EdgeInsets.all(16),
         child: Column(children: [
           if (id != 1 && id != 9)

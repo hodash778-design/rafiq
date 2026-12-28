@@ -205,7 +205,7 @@ class Zakhrafa extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0x22C9A23F);
+      ..color = const Color(0x14C9A23F);
     for (var x = 30.0; x < size.width + 60; x += 64) {
       for (var y = 30.0; y < size.height + 60; y += 64) {
         canvas.drawPath(

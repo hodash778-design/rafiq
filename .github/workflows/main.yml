@@ -1,4 +1,4 @@
-name: Rafiq 1.1
+name: Rafiq 2.0 - 1
 on: [push, workflow_dispatch]
 jobs:
   apk:
@@ -35,7 +35,7 @@ jobs:
           assert 'android:name=".MainActivity"' in s
           s=s.replace('android:name=".MainActivity"',f'android:name="{a}AudioServiceActivity"')
           s=s.replace('</application>',f'<service android:name="{a}AudioService" android:foregroundServiceType="mediaPlayback" android:exported="true"><intent-filter><action android:name="android.media.browse.MediaBrowserService"/></intent-filter></service>\n<receiver android:name="{a}MediaButtonReceiver" android:exported="true"><intent-filter><action android:name="android.intent.action.MEDIA_BUTTON"/></intent-filter></receiver>\n</application>')
-          s=s.replace('<application','<application android:requestLegacyExternalStorage="true"',1)
+          s=s.replace('<application','<application android:requestLegacyExternalStorage="true" android:usesCleartextTraffic="true"',1)
           open(p,'w',encoding='utf-8').write(s)
           open('android/app/build.gradle.kts','a').write('\nandroid { compileOptions { isCoreLibraryDesugaringEnabled = true } }\ndependencies { coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4") }\n')
           rules=['-dontshrink','-dontobfuscate','-dontoptimize','-keepattributes Signature,*Annotation*','-keep class com.google.gson.** { *; }','-keep class * extends com.google.gson.reflect.TypeToken','-keep class com.dexterous.** { *; }']
@@ -60,5 +60,5 @@ jobs:
         env: {KEY_PASS: "${{ secrets.KEY_PASS }}"}
       - uses: actions/upload-artifact@v4
         with: {name: rafiq-apk, path: build/app/outputs/flutter-apk/app-release.apk}
-      - run: gh release create "v1.1.0-${{ github.run_number }}" build/app/outputs/flutter-apk/app-release.apk --title "رفيق مسلم" --notes "تحديث" --latest
+      - run: gh release create "v2.0.0-b1-${{ github.run_number }}" build/app/outputs/flutter-apk/app-release.apk --title "رفيق مسلم" --notes "نسخة تجريبية" --prerelease
         env: {GH_TOKEN: "${{ github.token }}"}

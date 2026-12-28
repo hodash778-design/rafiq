@@ -68,7 +68,7 @@ class App extends StatelessWidget {
           builder: (c, child) => MediaQuery(
               data: MediaQuery.of(c).copyWith(
                   textScaler: TextScaler.linear(prefs.getDouble('scale') ?? 1)),
-              child: CustomPaint(foregroundPainter: (prefs.getBool('zk_on') ?? false) ? Zakhrafa() : null, child: child!)),
+              child: child!),
           home: const Home(),
         ),
       );
@@ -160,7 +160,9 @@ class Home extends StatelessWidget {
             const NavigationDestination(icon: Icon(Icons.forum), label: 'المنتدى'),
             const NavigationDestination(icon: Icon(Icons.mosque), label: 'الصلاة'),
           ]),
-      body: ListView(padding: const EdgeInsets.all(12), children: [
+      body: CustomPaint(
+          painter: (prefs.getBool('zk_on') ?? false) ? Zakhrafa() : null,
+          child: ListView(padding: const EdgeInsets.all(12), children: [
         const UpdateCheck(),
         const Header(),
         const SizedBox(height: 8),
@@ -181,7 +183,7 @@ class Home extends StatelessWidget {
               Tile((prefs.getString('ui') ?? 'ar') == 'ar' ? title : english[title] ?? title, icon, () => open(context, page), 100 / (prefs.getInt('cols') ?? 3), Color(prefs.getInt('ic') ?? 0xFFD4AF5A)),
           ],
         ),
-      ]),
+      ])),
     );
   }
 }

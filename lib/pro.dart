@@ -249,6 +249,7 @@ class _SebhaState extends State<Sebha> {
               }),
           const SizedBox(height: 20),
           GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onHorizontalDragEnd: (d) {
                 if ((d.primaryVelocity ?? 0) > 0) {
                   SystemSound.play(SystemSoundType.click);
@@ -261,7 +262,10 @@ class _SebhaState extends State<Sebha> {
                 HapticFeedback.mediumImpact();
                 set(n + 1);
               },
-              child: Center(
+              child: Container(
+                  width: double.infinity,
+                  constraints: const BoxConstraints(minHeight: 340),
+                  alignment: Alignment.center,
                   child: style == 3 ? Strand(n) : style == 1 ? Beads(n) : sebhaFace(style, n))),
           Text('العدد: $n  •  المتبقي: ${(prefs.getInt('goal') ?? 33) - n % (prefs.getInt('goal') ?? 33)}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 22)),
           Wrap(alignment: WrapAlignment.center, spacing: 8, children: [

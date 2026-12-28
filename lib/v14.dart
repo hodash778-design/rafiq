@@ -17,8 +17,13 @@ const appLink = 'https://github.com/hodash778-design/rafiq/releases/latest/downl
 // ===== تلاوة آية واحدة بثلاثة قراء =====
 const ayahReaders = {'العفاسي': 'Alafasy_128kbps', 'الحصري': 'Husary_128kbps', 'المنشاوي': 'Minshawy_Murattal_128kbps'};
 Future<void> playUrl(String url, String title) async {
-  await quranPlayer.setAudioSource(AudioSource.uri(Uri.parse(url), tag: MediaItem(id: url, title: title)));
-  quranPlayer.play();
+  try {
+    await quranPlayer.stop();
+    await quranPlayer.setAudioSource(AudioSource.uri(Uri.parse(url), tag: MediaItem(id: url, title: title)));
+    quranPlayer.play();
+  } catch (e) {
+    debugPrint('$title: $e');
+  }
 }
 
 void ayahSheet(BuildContext c, int s, int v) => showModalBottomSheet(

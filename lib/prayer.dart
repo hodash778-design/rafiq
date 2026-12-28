@@ -52,7 +52,9 @@ class _PrayerState extends State<PrayerPage> {
     final lat = prefs.getDouble('lat'), lng = prefs.getDouble('lng');
     final rows = <Widget>[
       const Text('نستخدم موقعك لحساب المواقيت والقبلة على جهازك فقط.'),
+      const Card(child: ListTile(leading: Icon(Icons.info_outline), title: Text('أولًا افتح «الموقع GPS» من شريط الهاتف، ثم اضغط «تحديد موقعي» واسمح للتطبيق.'))),
       FilledButton(onPressed: locate, child: const Text('تحديد موقعي')),
+      TextButton(onPressed: Geolocator.openLocationSettings, child: const Text('فتح إعدادات الموقع')),
       DropdownButton<String>(
         hint: const Text('أو اختر مدينة'),
         items: [for (final c in cities.keys) DropdownMenuItem(value: c, child: Text(c))],
