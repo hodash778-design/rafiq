@@ -37,7 +37,7 @@ class _UpdateState extends State<UpdateCheck> {
         showDialog(
             context: context,
             builder: (d) => AlertDialog(
-                  title: const Text('الجديد في رفيق مسلم 1.1.0'),
+                  title: const Text('الجديد في رفيق مسلم 1.2.0'),
                   content: const SingleChildScrollView(child: Text(_news)),
                   actions: [FilledButton(onPressed: () => Navigator.pop(d), child: const Text('ابدأ'))],
                 ));
