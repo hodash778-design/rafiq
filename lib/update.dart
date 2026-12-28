@@ -6,7 +6,16 @@ import 'v14.dart';
 import 'main.dart';
 
 // رقم هذا الإصدار: يزيد مع كل APK جديد
-const currentBuild = 21;
+const currentBuild = 23;
+
+const _news = '''• أشكال جديدة للتطبيق، ووضع ليلي تلقائي بعد المغرب
+• تذكيرات الأذكار والضحى والصيام والثلث الأخير
+• صفحة مصحف كاملة للقطة الشاشة
+• بحث في السور والأدعية والأحاديث وغيرها
+• المنتدى: الاسم، ومعرفة من تفاعل، وحذف منشورك
+• ألعاب جديدة، وصورة لحسابك على موبايلك
+• العشرة المبشرون، والمساجد القريبة، واختيار المحافظة
+• إشعار بالتحديثات القادمة''';
 
 class UpdateCheck extends StatefulWidget {
   const UpdateCheck({super.key});
@@ -20,6 +29,20 @@ class _UpdateState extends State<UpdateCheck> {
   void initState() {
     super.initState();
     if (!asked) check();
+    // تظهر مرة واحدة بعد تثبيت هذا الإصدار
+    if (prefs.getInt('whatsNew') != currentBuild) {
+      prefs.setInt('whatsNew', currentBuild);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        showDialog(
+            context: context,
+            builder: (d) => AlertDialog(
+                  title: const Text('الجديد في رفيق مسلم 1.1.0'),
+                  content: const SingleChildScrollView(child: Text(_news)),
+                  actions: [FilledButton(onPressed: () => Navigator.pop(d), child: const Text('ابدأ'))],
+                ));
+      });
+    }
   }
 
   Future<void> check() async {
