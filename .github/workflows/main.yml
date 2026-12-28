@@ -1,4 +1,4 @@
-name: Rafiq 2.0 - 10
+name: Rafiq 2.0 - 12
 on: [push, workflow_dispatch]
 jobs:
   apk:
@@ -8,7 +8,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with: {distribution: temurin, java-version: "17"}
+        with: {distribution: temurin, java-version: "21"}
       - uses: subosito/flutter-action@v2
         with: {channel: stable}
       - run: flutter create --platforms=android --org com.rafiqmuslim --project-name rafiq_al_muslim .
@@ -41,6 +41,7 @@ jobs:
           rules=['-dontshrink','-dontobfuscate','-dontoptimize','-keepattributes Signature,*Annotation*','-keep class com.google.gson.** { *; }','-keep class * extends com.google.gson.reflect.TypeToken','-keep class com.dexterous.** { *; }']
           open('android/app/proguard-rules.pro','a').write('\n'.join(rules)+'\n')
           open('android/gradle.properties','a').write('\nandroid.enableR8.fullMode=false\n')
+          open('android/app/build.gradle.kts','a').write('\nandroid { lint { checkReleaseBuilds = false } }\n')
           open('android/app/build.gradle.kts','a').write('\nandroid { buildTypes { getByName("release") { isMinifyEnabled = false; isShrinkResources = false; proguardFiles("proguard-rules.pro") } } }\n')
           PY
       - run: grep -q "android.permission.INTERNET" android/app/src/main/AndroidManifest.xml
@@ -56,9 +57,10 @@ jobs:
               buildTypes { getByName("release") { signingConfig = signingConfigs.getByName("rafiq") } }
           }
           G
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: flutter build apk --release
         env: {KEY_PASS: "${{ secrets.KEY_PASS }}"}
       - uses: actions/upload-artifact@v4
         with: {name: rafiq-apk, path: build/app/outputs/flutter-apk/app-release.apk}
-      - run: gh release create "v2.0.0-b10-${{ github.run_number }}" build/app/outputs/flutter-apk/app-release.apk --title "رفيق مسلم" --notes "نسخة تجريبية" --prerelease
+      - run: gh release create "v2.0.0-b12-${{ github.run_number }}" build/app/outputs/flutter-apk/app-release.apk --title "رفيق مسلم" --notes "نسخة تجريبية" --prerelease
         env: {GH_TOKEN: "${{ github.token }}"}

@@ -88,6 +88,7 @@ class _MushafState extends State<Mushaf> {
   Timer? timer;
   double speed = prefs.getDouble('speed') ?? 1;
   bool auto = false;
+  bool full = false; // صفحة كاملة للقطة الشاشة
   PageController? pages;
   int? pagesStart;
   PageController pageFor(int p) {
@@ -188,7 +189,8 @@ class _MushafState extends State<Mushaf> {
         final marks = prefs.getStringList('marks') ?? [];
         final marked = marks.contains('$current');
         return Scaffold(
-          appBar: AppBar(title: Text('صفحة ${current + 1}'), actions: [
+          appBar: full ? null : AppBar(title: Text('صفحة ${current + 1}'), actions: [
+            IconButton(icon: const Icon(Icons.fullscreen), tooltip: 'صفحة كاملة', onPressed: () => setState(() => full = true)),
             PopupMenuButton<int>(
                 icon: const Icon(Icons.menu_book),
                 tooltip: 'السور',
@@ -220,7 +222,7 @@ class _MushafState extends State<Mushaf> {
                 onSelected: jump,
                 itemBuilder: (_) => [for (final m in marks) PopupMenuItem(value: int.parse(m), child: Text('صفحة ${int.parse(m) + 1}'))]),
           ]),
-          floatingActionButton: auto ? null : FloatingActionButton.small(onPressed: () { setState(() { pages = null; auto = true; start = current; keys.clear(); scroll = ScrollController(); }); toggle(); }, child: const Icon(Icons.keyboard_double_arrow_down)),
+          floatingActionButton: auto || full ? null : FloatingActionButton.small(onPressed: () { setState(() { pages = null; auto = true; start = current; keys.clear(); scroll = ScrollController(); }); toggle(); }, child: const Icon(Icons.keyboard_double_arrow_down)),
           bottomNavigationBar: !auto ? null : SafeArea(
               child: SizedBox(height: 64, child: Row(children: [
             IconButton(iconSize: 38, icon: Icon(timer == null ? Icons.play_circle : Icons.pause_circle), onPressed: toggle),
@@ -247,7 +249,16 @@ class _MushafState extends State<Mushaf> {
                         prefs.setInt(store, p);
                         setState(() => current = p);
                       },
-                      itemBuilder: (_, p) => SingleChildScrollView(child: sheet(quran, starts, p)))),
+                      itemBuilder: (_, p) => !full
+                          ? SingleChildScrollView(child: sheet(quran, starts, p))
+                          : GestureDetector(
+                              onTap: () => setState(() => full = false),
+                              child: Container(
+                                  color: const Color(0xFFFFFDF5),
+                                  child: SafeArea(
+                                      child: Center(
+                                          child: FittedBox(
+                                              child: SizedBox(width: MediaQuery.of(context).size.width * 1.15, child: sheet(quran, starts, p))))))))),
         );
       });
 }
