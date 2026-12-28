@@ -23,6 +23,8 @@ import 'package:just_audio_background/just_audio_background.dart';
 import 'adhan_alerts.dart';
 import 'dart:async';
 import 'reminders.dart';
+import 'push.dart';
+import 'games.dart';
 import 'companions.dart';
 import 'fun.dart';
 import 'hsearch.dart';
@@ -53,6 +55,7 @@ Future<void> main() async {
     if (prefs.getBool('salawat') ?? false) await salawat(true);
     await scheduleFriday();
     await scheduleReminders();
+    initPush();
     final launch = await notes.getNotificationAppLaunchDetails();
     if ((launch?.didNotificationLaunchApp ?? false) && launch?.notificationResponse != null) {
       await onReminder(launch!.notificationResponse!);
@@ -164,7 +167,7 @@ class Home extends StatelessWidget {
       ('الصحابة', Icons.groups, const Companions()),
       ('المساجد', Icons.mosque, const Mosques()),
       ('بحث الأحاديث', Icons.manage_search, const HadithSearch()),
-      ('المسابقة', Icons.quiz, const RafiqQuiz()),
+      ('الألعاب', Icons.sports_esports, const Games()),
       ('صورتي', Icons.face, const Avatars()),
       ('قصص الأنبياء', Icons.child_care, const Prophets()),
       ('الحفظ', Icons.school, const Hifz()),
@@ -266,7 +269,7 @@ class Tafsir extends StatelessWidget {
         })));
 }
 
-const english = {'الصحابة': 'Companions', 'المساجد': 'Mosques', 'المسابقة': 'Quiz', 'صورتي': 'My Photo', 'بحث الأحاديث': 'Hadith Search', 'المصادر': 'Sources', 'المصحف': 'Mushaf', 'أذكار بعد الصلاة': 'After Prayer', 'المفضلة': 'Favorites', 'الأحكام': 'Rulings', 'أورادي': 'My Wird', 'الأدعية': 'Duas', 'رفيق': 'رفيق', 'حسابي': 'Account', 'التجويد': 'Tajweed', 'قصص الأنبياء': 'Prophets', 'الحفظ': 'Memorize', 'السيرة': 'Seerah', 'الاستوديو': 'Studio', 'الأطفال': 'Kids', 'المنتدى': 'Forum', 'الإذاعة': 'Radio', 'التفسير': 'Tafsir'};
+const english = {'الألعاب': 'Games', 'الصحابة': 'Companions', 'المساجد': 'Mosques', 'المسابقة': 'Quiz', 'صورتي': 'My Photo', 'بحث الأحاديث': 'Hadith Search', 'المصادر': 'Sources', 'المصحف': 'Mushaf', 'أذكار بعد الصلاة': 'After Prayer', 'المفضلة': 'Favorites', 'الأحكام': 'Rulings', 'أورادي': 'My Wird', 'الأدعية': 'Duas', 'رفيق': 'رفيق', 'حسابي': 'Account', 'التجويد': 'Tajweed', 'قصص الأنبياء': 'Prophets', 'الحفظ': 'Memorize', 'السيرة': 'Seerah', 'الاستوديو': 'Studio', 'الأطفال': 'Kids', 'المنتدى': 'Forum', 'الإذاعة': 'Radio', 'التفسير': 'Tafsir'};
 
 // الأهم في الأعلى
 int rank(Widget w) {

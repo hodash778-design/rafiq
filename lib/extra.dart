@@ -1,3 +1,4 @@
+import 'games.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -164,7 +165,7 @@ class _SideMenuState extends State<SideMenu> {
             },
           ),
           SwitchListTile(
-            title: const Text('تذكير الأذكار والضحى'),
+            title: Text(tr('تذكير الأذكار والضحى', 'Azkar and Duha reminders')),
             subtitle: const Text('يحتاج تحديد الموقع'),
             value: prefs.getBool('reminders') ?? true,
             onChanged: (v) async {
@@ -173,7 +174,7 @@ class _SideMenuState extends State<SideMenu> {
               if (mounted) setState(() {});
             },
           ),
-          const Text('شكل التطبيق'),
+          Text(tr('شكل التطبيق', 'App style')),
           DropdownButton<int>(
             isExpanded: true,
             value: prefs.getInt('theme') ?? 0,
@@ -195,7 +196,7 @@ class _SideMenuState extends State<SideMenu> {
               if (prefs.getBool('adhan') ?? false) await scheduleAdhan(true);
             },
           ),
-          const Text('المظهر'),
+          Text(tr('المظهر', 'Appearance')),
           DropdownButton<int>(
             isExpanded: true,
             value: prefs.getInt('mode') ?? 0,

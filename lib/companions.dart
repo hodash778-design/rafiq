@@ -1,3 +1,4 @@
+import 'games.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -24,7 +25,7 @@ class _CompanionsState extends State<Companions> {
   String q = '';
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('العشرة المبشرون بالجنة')),
+        appBar: AppBar(title: Text(tr('العشرة المبشرون بالجنة', 'The Ten Promised Paradise'))),
         body: ListView(padding: const EdgeInsets.all(12), children: [
           TextField(decoration: const InputDecoration(labelText: 'ابحث بالاسم'), onChanged: (v) => setState(() => q = v)),
           for (final (name, about) in _ten)
@@ -37,11 +38,11 @@ class Mosques extends StatelessWidget {
   const Mosques({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('المساجد القريبة')),
+        appBar: AppBar(title: Text(tr('المساجد القريبة', 'Nearby Mosques'))),
         body: Center(
             child: FilledButton.icon(
                 icon: const Icon(Icons.map),
-                label: const Text('افتح خرائط جوجل'),
+                label: Text(tr('افتح خرائط جوجل', 'Open Google Maps')),
                 onPressed: () => launchUrl(Uri.https('www.google.com', '/maps/search/مساجد قريبة'), mode: LaunchMode.externalApplication))),
       );
 }

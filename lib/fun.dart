@@ -1,3 +1,4 @@
+import 'games.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -63,7 +64,7 @@ class _RafiqQuizState extends State<RafiqQuiz> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('مسابقة رفيق')),
+        appBar: AppBar(title: Text(tr('مسابقة رفيق', 'Rafiq Quiz'))),
         body: ListView(padding: const EdgeInsets.all(16), children: [
           SegmentedButton<String>(
               segments: [for (final l in _levels.keys) ButtonSegment(value: l, label: Text(l))],
@@ -96,10 +97,10 @@ class Avatars extends StatelessWidget {
   const Avatars({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('اختر صورتك')),
+        appBar: AppBar(title: Text(tr('اختر صورتك', 'Choose your picture'))),
         floatingActionButton: FloatingActionButton.extended(
             icon: const Icon(Icons.photo),
-            label: const Text('من الموبايل'),
+            label: Text(tr('من الموبايل', 'From phone')),
             onPressed: () async {
               final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 300, imageQuality: 80);
               if (x == null) return;
