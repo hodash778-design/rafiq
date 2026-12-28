@@ -6,11 +6,13 @@ import 'more.dart';
 import 'pro.dart';
 import 'v14.dart';
 import 'adhan_alerts.dart';
+import 'reminders.dart';
 
 final notes = FlutterLocalNotificationsPlugin();
 
 Future<void> initNotes() => notes.initialize(const InitializationSettings(
-    android: AndroidInitializationSettings('@mipmap/ic_launcher')));
+    android: AndroidInitializationSettings('@mipmap/ic_launcher')),
+    onDidReceiveNotificationResponse: onReminder);
 
 Future<bool> allowed() async =>
     await notes
@@ -161,12 +163,44 @@ class _SideMenuState extends State<SideMenu> {
               if (mounted) setState(() {});
             },
           ),
+          SwitchListTile(
+            title: const Text('تذكير الأذكار والضحى'),
+            subtitle: const Text('يحتاج تحديد الموقع'),
+            value: prefs.getBool('reminders') ?? true,
+            onChanged: (v) async {
+              await prefs.setBool('reminders', v);
+              await scheduleReminders();
+              if (mounted) setState(() {});
+            },
+          ),
+          const Text('شكل التطبيق'),
+          DropdownButton<int>(
+            isExpanded: true,
+            value: prefs.getInt('theme') ?? 0,
+            items: [for (final (i, n) in const ['الحالي', 'الأخضر', 'القباب', 'الليلي'].indexed) DropdownMenuItem(value: i, child: Text(n))],
+            onChanged: (v) async { await prefs.setInt('theme', v!); changed(); },
+          ),
+          const Text('المحافظة أو العاصمة (بدل تحديد الموقع)'),
+          DropdownButton<String>(
+            isExpanded: true,
+            hint: const Text('اختر مكانك'),
+            value: prefs.getString('gov'),
+            items: [for (final g in governorates.keys) DropdownMenuItem(value: g, child: Text(g))],
+            onChanged: (v) async {
+              await prefs.setString('gov', v!);
+              await prefs.setDouble('lat', governorates[v]!.$1);
+              await prefs.setDouble('lng', governorates[v]!.$2);
+              changed();
+              await scheduleReminders();
+              if (prefs.getBool('adhan') ?? false) await scheduleAdhan(true);
+            },
+          ),
           const Text('المظهر'),
           DropdownButton<int>(
             isExpanded: true,
             value: prefs.getInt('mode') ?? 0,
             items: const [
-              DropdownMenuItem(value: 0, child: Text('حسب الجهاز')),
+              DropdownMenuItem(value: 0, child: Text('تلقائي: ليلي بعد المغرب')),
               DropdownMenuItem(value: 1, child: Text('نهاري')),
               DropdownMenuItem(value: 2, child: Text('ليلي')),
             ],
@@ -222,3 +256,56 @@ class _SideMenuState extends State<SideMenu> {
         ]),
       );
 }
+
+const governorates = <String, (double, double)>{
+  'مكة المكرمة': (21.39, 39.86),
+  'المدينة المنورة': (24.47, 39.61),
+  'الرياض': (24.71, 46.68),
+  'القدس': (31.78, 35.22),
+  'عمّان': (31.95, 35.93),
+  'دمشق': (33.51, 36.29),
+  'بيروت': (33.89, 35.50),
+  'بغداد': (33.31, 44.36),
+  'الكويت': (29.38, 47.99),
+  'الدوحة': (25.29, 51.53),
+  'أبوظبي': (24.45, 54.38),
+  'مسقط': (23.59, 58.41),
+  'صنعاء': (15.37, 44.19),
+  'الخرطوم': (15.50, 32.56),
+  'طرابلس': (32.89, 13.19),
+  'تونس': (36.81, 10.18),
+  'الجزائر': (36.75, 3.06),
+  'الرباط': (34.02, -6.84),
+  'نواكشوط': (18.08, -15.98),
+  'إسطنبول': (41.01, 28.98),
+  'جاكرتا': (-6.21, 106.85),
+  'كوالالمبور': (3.14, 101.69),
+  'إسلام آباد': (33.68, 73.05),
+  'القاهرة': (30.04, 31.24),
+  'الجيزة': (30.01, 31.21),
+  'الإسكندرية': (31.20, 29.92),
+  'القليوبية': (30.46, 31.18),
+  'الدقهلية': (31.04, 31.38),
+  'الشرقية': (30.59, 31.50),
+  'الغربية': (30.79, 31.00),
+  'المنوفية': (30.55, 31.01),
+  'البحيرة': (31.04, 30.47),
+  'كفر الشيخ': (31.11, 30.94),
+  'دمياط': (31.42, 31.81),
+  'بورسعيد': (31.27, 32.30),
+  'الإسماعيلية': (30.60, 32.27),
+  'السويس': (29.97, 32.55),
+  'الفيوم': (29.31, 30.84),
+  'بني سويف': (29.07, 31.10),
+  'المنيا': (28.09, 30.75),
+  'أسيوط': (27.18, 31.18),
+  'سوهاج': (26.56, 31.69),
+  'قنا': (26.16, 32.73),
+  'الأقصر': (25.69, 32.64),
+  'أسوان': (24.09, 32.90),
+  'البحر الأحمر': (27.26, 33.81),
+  'الوادي الجديد': (25.45, 30.55),
+  'مطروح': (31.35, 27.24),
+  'شمال سيناء': (31.13, 33.80),
+  'جنوب سيناء': (28.24, 33.62),
+};

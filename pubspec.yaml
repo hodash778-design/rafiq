@@ -24,7 +24,7 @@ dependencies:
   flutter_local_notifications: 18.0.1
 flutter:
   uses-material-design: true
-  assets: [assets/quran.json, assets/azkars.json, assets/pages.json, assets/muslim.json, assets/ahmad.json, assets/riyad.json, assets/adab.json, assets/abudawud.json, assets/tirmidhi.json, assets/nasai.json, assets/ibnmajah.json, assets/malik.json, assets/quran_tf.json, assets/nawawi.json, assets/bukhari.json, assets/simple.json, assets/quran_en.json, assets/quran_fr.json, assets/quran_es.json, assets/quran_id.json, assets/quran_bn.json, assets/quran_ru.json, assets/quran_sv.json, assets/quran_tr.json, assets/quran_ur.json, assets/quran_zh.json]
+  assets: [assets/art/, assets/quran.json, assets/azkars.json, assets/pages.json, assets/muslim.json, assets/ahmad.json, assets/riyad.json, assets/adab.json, assets/abudawud.json, assets/tirmidhi.json, assets/nasai.json, assets/ibnmajah.json, assets/malik.json, assets/quran_tf.json, assets/nawawi.json, assets/bukhari.json, assets/simple.json, assets/quran_en.json, assets/quran_fr.json, assets/quran_es.json, assets/quran_id.json, assets/quran_bn.json, assets/quran_ru.json, assets/quran_sv.json, assets/quran_tr.json, assets/quran_ur.json, assets/quran_zh.json]
   fonts:
     - family: AmiriQuran
       fonts: [{asset: assets/AmiriQuran.ttf}]

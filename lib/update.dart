@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'v14.dart';
+import 'main.dart';
 
 // رقم هذا الإصدار: يزيد مع كل APK جديد
 const currentBuild = 21;
@@ -27,22 +28,35 @@ class _UpdateState extends State<UpdateCheck> {
     try {
       final r = await (await c.getUrl(Uri.parse('https://raw.githubusercontent.com/hodash778-design/rafiq/main/version.json'))).close();
       final info = jsonDecode(await r.transform(utf8.decoder).join());
-      if ((info['build'] as int) <= currentBuild || !mounted) return;
+      final build = info['build'] as int;
+      var skipped = prefs.getInt('skipped');
+      if (skipped != null && skipped <= currentBuild) {
+        await prefs.remove('skipped');
+        skipped = null;
+      }
+      if (build <= currentBuild || build == skipped || !mounted) return;
+      final canSkip = skipped == null;
       showDialog(
           context: context,
-          builder: (d) => AlertDialog(
+          barrierDismissible: false,
+          builder: (d) => PopScope(canPop: false, child: AlertDialog(
                 title: const Text('فيه تحديث جديد لرفيق مسلم'),
                 content: Text('${info['notes']}'),
                 actions: [
-                  TextButton(onPressed: () => Navigator.pop(d), child: const Text('لاحقًا')),
+                  if (canSkip)
+                    TextButton(
+                        onPressed: () {
+                          prefs.setInt('skipped', build);
+                          Navigator.pop(d);
+                        },
+                        child: const Text('تخطي هذا التحديث')),
                   FilledButton(
                       onPressed: () {
-                        Navigator.pop(d);
                         launchUrl(Uri.parse(appLink), mode: LaunchMode.externalApplication);
                       },
                       child: const Text('حدّث الآن')),
                 ],
-              ));
+              )));
     } catch (_) {
       // بلا إنترنت: لا شيء
     } finally {

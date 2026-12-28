@@ -131,11 +131,10 @@ Future<void> scheduleTips(bool on) async {
   await initNotes();
   await clear(500, 40);
   if (on && await allowed()) {
-    var time = DateTime.now();
     final r = Random();
-    for (var i = 0; i < 40; i++) {
-      time = time.add(Duration(minutes: 50 + r.nextInt(191)));
-      await at(500 + i, time, 'رفيق مسلم', reminders[r.nextInt(reminders.length)], 'rafiq_bird', 'bird');
+    final all = [...reminders, 'ألم يحن وقت التوبة؟'];
+    for (var i = 0; i < 2; i++) {
+      await at(500 + i, DateTime.now().add(Duration(minutes: 55 * (i + 1))), 'رفيق مسلم', all[r.nextInt(all.length)], 'rafiq_bird', 'bird');
     }
   }
   await prefs.setBool('tips', on);

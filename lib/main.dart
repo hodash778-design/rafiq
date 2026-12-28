@@ -20,6 +20,9 @@ import 'practice.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'adhan_alerts.dart';
+import 'dart:async';
+import 'reminders.dart';
+import 'companions.dart';
 import 'package:adhan/adhan.dart';
 
 late SharedPreferences prefs;
@@ -33,12 +36,24 @@ Future<void> main() async {
     debugPrint('$e');
   }
   runApp(const App());
+  var last = themeNow();
+  Timer.periodic(const Duration(minutes: 1), (_) {
+    if (themeNow() != last) {
+      last = themeNow();
+      refresh.value++;
+    }
+  });
   try {
     await initNotes();
     await allowed();
     if (prefs.getBool('adhan') ?? false) await scheduleAdhan(true);
     if (prefs.getBool('salawat') ?? false) await salawat(true);
     await scheduleFriday();
+    await scheduleReminders();
+    final launch = await notes.getNotificationAppLaunchDetails();
+    if ((launch?.didNotificationLaunchApp ?? false) && launch?.notificationResponse != null) {
+      await onReminder(launch!.notificationResponse!);
+    }
     if (prefs.getBool('tips') ?? false) await scheduleTips(true);
   } catch (e) {
     debugPrint('$e');
@@ -49,6 +64,29 @@ void open(BuildContext c, Widget w) =>
     Navigator.push(c, MaterialPageRoute(builder: (_) => w));
 
 final refresh = ValueNotifier(0);
+final navKey = GlobalKey<NavigatorState>();
+
+String? artOf(Widget p) => switch (p) {
+      Mushaf() || SurahList() => 'quran',
+      PrayerPage() => 'mosque',
+      Calendar() => 'crescent',
+      AzkarList() => 'lantern',
+      Sebha() => 'beads',
+      HadithPage() => 'books',
+      Ahkam() => 'scale',
+      Radios() || Reciters() => 'mic',
+      _ => null,
+    };
+
+// الوضع التلقائي: ليلي من المغرب حتى الفجر
+ThemeMode themeNow() {
+  final mode = prefs.getInt('mode') ?? 0;
+  final lat = prefs.getDouble('lat'), lng = prefs.getDouble('lng');
+  if (mode != 0 || lat == null || lng == null) return ThemeMode.values[mode];
+  final now = DateTime.now();
+  final t = PrayerTimes(Coordinates(lat, lng), DateComponents.from(now), CalculationMethod.egyptian.getParameters());
+  return now.isBefore(t.fajr) || now.isAfter(t.maghrib) ? ThemeMode.dark : ThemeMode.light;
+}
 const backgrounds = {'افتراضي': 0, 'كريمي': 0xFFF6F0DC, 'أخضر هادئ': 0xFFE3F0EA, 'أزرق هادئ': 0xFFE6EEF6};
 
 class App extends StatelessWidget {
@@ -64,7 +102,8 @@ class App extends StatelessWidget {
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           theme: appTheme(Brightness.light),
           darkTheme: appTheme(Brightness.dark),
-          themeMode: ThemeMode.values[prefs.getInt('mode') ?? 0],
+          themeMode: themeNow(),
+          navigatorKey: navKey,
           builder: (c, child) => MediaQuery(
               data: MediaQuery.of(c).copyWith(
                   textScaler: TextScaler.linear(prefs.getDouble('scale') ?? 1)),
@@ -119,6 +158,8 @@ class Home extends StatelessWidget {
   Widget content(BuildContext context) {
     final items = <(String, IconData, Widget)>[
       ('رفيق', Icons.support_agent, const Rafiq()),
+      ('الصحابة', Icons.groups, const Companions()),
+      ('المساجد', Icons.mosque, const Mosques()),
       ('قصص الأنبياء', Icons.child_care, const Prophets()),
       ('الحفظ', Icons.school, const Hifz()),
       ('السيرة', Icons.history_edu, const History()),
@@ -147,7 +188,8 @@ class Home extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
           title: const Text('رفيق مسلم'),
-          leading: IconButton(icon: const Icon(Icons.account_circle, size: 30), onPressed: () => open(context, const Login()))),
+          leading: IconButton(icon: const Icon(Icons.account_circle, size: 30), onPressed: () => open(context, const Login())),
+          actions: [Builder(builder: (c) => IconButton(icon: const Icon(Icons.settings), onPressed: () => Scaffold.of(c).openEndDrawer()))]),
       endDrawer: const SideMenu(),
       bottomNavigationBar: NavigationBar(
           onDestinationSelected: (i) {
@@ -173,6 +215,7 @@ class Home extends StatelessWidget {
                 leading: const Icon(Icons.volunteer_activism),
                 title: const Text('التطبيق صدقة جارية، شاركه لتنال أجر الدلالة على الخير'),
                 onTap: () => launchUrl(Uri.https('wa.me', '/', {'text': 'جرّب تطبيق رفيق مسلم: قرآن وأذكار ومواقيت. انشره صدقة جارية.\n$appLink'}), mode: LaunchMode.externalApplication))),
+        if ((prefs.getInt('theme') ?? 0) == 0 && Theme.of(context).brightness == Brightness.light)
         GridView.count(
           crossAxisCount: prefs.getInt('cols') ?? 3,
           childAspectRatio: (prefs.getInt('cols') ?? 3) == 4 ? .7 : .9,
@@ -180,9 +223,14 @@ class Home extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           children: [
             for (final (title, icon, page) in [...items]..sort((a, b) => rank(a.$3).compareTo(rank(b.$3))))
-              Tile((prefs.getString('ui') ?? 'ar') == 'ar' ? title : english[title] ?? title, icon, () => open(context, page), 100 / (prefs.getInt('cols') ?? 3), Color(prefs.getInt('ic') ?? 0xFFD4AF5A)),
+              Tile(art: artOf(page), (prefs.getString('ui') ?? 'ar') == 'ar' ? title : english[title] ?? title, icon, () => open(context, page), 100 / (prefs.getInt('cols') ?? 3), Color(prefs.getInt('ic') ?? 0xFFD4AF5A)),
           ],
-        ),
+        )
+        else
+          themedHome(prefs.getInt('theme') ?? 0, Theme.of(context).brightness == Brightness.dark || prefs.getInt('theme') == 3, [
+            for (final (title, icon, page) in [...items]..sort((a, b) => rank(a.$3).compareTo(rank(b.$3))))
+              ((prefs.getString('ui') ?? 'ar') == 'ar' ? title : english[title] ?? title, icon, artOf(page), () => open(context, page)),
+          ]),
       ])),
     );
   }
