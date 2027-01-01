@@ -1,4 +1,5 @@
 import 'lang.dart';
+import 'wallpapers.dart';
 import 'package:flutter/services.dart';
 import 'cards.dart';
 import 'fun.dart';
@@ -151,8 +152,8 @@ class Studio extends StatefulWidget {
 class _StudioState extends State<Studio> {
   static const colors = [Color(0xFF0A3D2E), Color(0xFF10254A), Color(0xFF4A1028), Color(0xFF2B2118), Color(0xFF000000)];
   final card = GlobalKey();
-  bool logo = false;
-  double logoSize = 48, logoOpacity = 1, custom = 1;
+  bool logo = false, showSign = true;
+  double logoSize = 28, logoOpacity = 1, custom = 1;
   Alignment logoAt = Alignment.bottomLeft;
   List<(String, Alignment)> stickers = const [];
   final _undo = <Function>[], _redo = <Function>[];
@@ -296,9 +297,10 @@ class _StudioState extends State<Studio> {
         Wrap(alignment: WrapAlignment.center, spacing: 6, children: [
           for (final (name, words, _) in occasions) OutlinedButton(onPressed: () => collection(words), child: Text('مجموعة $name')),
         ]),
+        SwitchListTile(title: const Text('التوقيع (العلامة المائية)'), value: showSign, onChanged: (v) => setState(() => showSign = v)),
         SwitchListTile(title: const Text('شعار رفيق مسلم'), value: logo, onChanged: (v) => setState(() => logo = v)),
         if (logo) ...[
-          Slider(value: logoSize, min: 24, max: 120, label: 'الحجم', onChanged: (v) => setState(() => logoSize = v)),
+          Slider(value: logoSize, min: 16, max: 80, label: 'الحجم', onChanged: (v) => setState(() => logoSize = v)),
           Slider(value: logoOpacity, min: .2, label: 'الشفافية', onChanged: (v) => setState(() => logoOpacity = v)),
           Wrap(alignment: WrapAlignment.center, children: [
             for (final a in const [Alignment.topRight, Alignment.topLeft, Alignment.bottomRight, Alignment.bottomLeft, Alignment.bottomCenter])
@@ -319,7 +321,7 @@ class _StudioState extends State<Studio> {
   Color? ink;
   TextAlign align = TextAlign.center;
   String sign = 'رفيق مسلم';
-  static const ready = ['رَبِّ زِدْنِي عِلْمًا\n[طه: 114]', 'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ\n[الرعد: 28]', 'إِنَّ مَعَ الْعُسْرِ يُسْرًا\n[الشرح: 6]'];
+  static const ready = ['رَبِّ زِدْنِي عِلْمًا\n[طه: 114]', 'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ\n[الرعد: 28]', 'إِنَّ مَعَ الْعُسْرِ يُسْرًا\n[الشرح: 6]', 'وَقُل رَّبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا\n[الإسراء: 24]', 'إِنَّ اللَّهَ مَعَ الصَّابِرِينَ\n[البقرة: 153]', 'وَرَحْمَتِي وَسِعَتْ كُلَّ شَيْءٍ\n[الأعراف: 156]', 'فَاذْكُرُونِي أَذْكُرْكُمْ\n[البقرة: 152]', 'لَا تَقْنَطُوا مِن رَّحْمَةِ اللَّهِ\n[الزمر: 53]', 'ادْعُونِي أَسْتَجِبْ لَكُمْ\n[غافر: 60]', 'وَهُوَ مَعَكُمْ أَيْنَ مَا كُنتُمْ\n[الحديد: 4]', 'لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ\n[إبراهيم: 7]', 'شَهْرُ رَمَضَانَ الَّذِي أُنزِلَ فِيهِ الْقُرْآنُ\n[البقرة: 185]'];
 
   Future<void> share() async {
     final box = card.currentContext!.findRenderObject() as RenderRepaintBoundary;
@@ -333,7 +335,8 @@ class _StudioState extends State<Studio> {
   @override
   Widget build(BuildContext context) => page(
       'استوديو الدعوة',
-      ListView(padding: const EdgeInsets.all(16), children: [
+      Column(children: [
+        SizedBox(height: MediaQuery.of(context).size.height * .38, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox(width: MediaQuery.of(context).size.width - 32, child:
         RepaintBoundary(
             key: card,
             child: Stack(children: [Container(
@@ -349,9 +352,16 @@ class _StudioState extends State<Studio> {
                 child: CustomPaint(painter: Art(art), child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Text(ornament, style: const TextStyle(color: Color(0xFFD4AF5A), fontSize: 34)),
                   Text(text, textAlign: align, style: TextStyle(fontFamily: 'AmiriQuran', color: ink ?? (mode == 2 && photo == null ? bg : Colors.white), fontSize: size, height: 2, shadows: shadow ? const [Shadow(color: Colors.black87, blurRadius: 8, offset: Offset(1, 2))] : null)),
-                  Text(sign, style: const TextStyle(color: Color(0xFFD4AF5A))),
+                  if (showSign) Text(sign, style: const TextStyle(color: Color(0xFFD4AF5A), fontSize: 11)),
                   const SizedBox(width: double.infinity, height: 40),
-                ]))), ...decorations()])),
+                ]))), ...decorations()])))))),
+        Expanded(child: ListView(padding: const EdgeInsets.all(16), children: [
+        FilledButton.icon(icon: const Icon(Icons.wallpaper), label: const Text('الخلفيات'), onPressed: () async {
+          final a = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const Wallpapers(pick: true)));
+          if (a == null) return;
+          final data = await rootBundle.load(a);
+          if (mounted) setState(() { photo = data.buffer.asUint8List(); dim = .3; });
+        }),
         Wrap(alignment: WrapAlignment.center, spacing: 6, children: [
           for (final n in shapes.keys) ChoiceChip(label: Text(n), selected: shape == n, onSelected: (_) => setState(() => shape = n)),
           for (final o in ornaments) ChoiceChip(label: Text(o.isEmpty ? 'بلا رمز' : o), selected: ornament == o, onSelected: (_) => setState(() => ornament = o)),
@@ -360,13 +370,6 @@ class _StudioState extends State<Studio> {
         ]),
         if (photo != null) Slider(value: dim, max: .85, label: 'تعتيم الخلفية', onChanged: (v) => setState(() => dim = v)),
         Wrap(alignment: WrapAlignment.center, spacing: 6, children: [
-          for (final i in const ['1', '2', '3', '4', 'street', 'suhoor', 'iftar', 'taraweeh', 'mushaf', 'notebook', 'dawn', 'eid', 'scroll', 'library', 'night', 'mosque', 'family', 'kids', 'zakat'])
-            InkWell(
-                onTap: () async {
-                  final data = await rootBundle.load('assets/ramadan/$i.jpg');
-                  if (mounted) setState(() { photo = data.buffer.asUint8List(); dim = .3; });
-                },
-                child: Image.asset('assets/ramadan/$i.jpg', width: 60, height: 90, fit: BoxFit.cover)),
           for (final (i, g) in greetings.indexed) ActionChip(label: Text('تهنئة ${i + 1}'), onPressed: () => setState(() => text = g)),
         ]),
         ...tools(),
@@ -416,6 +419,7 @@ class _StudioState extends State<Studio> {
             child: Text(tl('اكتب نصك'))),
         FilledButton(onPressed: share, child: Text(tl('مشاركة كصورة'))),
         OutlinedButton(onPressed: () => open(context, Forum(draft: text)), child: Text(tl('نشر النص في المنتدى'))),
+      ]))
       ]));
 }
 
@@ -482,10 +486,29 @@ class _QuizState extends State<Quiz> {
     ('في أي شهر نصوم؟', ['شعبان', 'رجب', 'رمضان'], 2),
   ];
   int i = 0, score = 0;
+  final more = <(String, List<String>, int)>[];
+  (String, List<String>, int) make(String q, String right, String a, String b) {
+    final o = [right, a, b]..shuffle();
+    return (q, o, o.indexOf(right));
+  }
+
+  Future<void> fromQuran() async {
+    final q = await asset('quran') as List;
+    String name(int n) => '${q[n % q.length]['name']}';
+    for (var n = 0; n < q.length; n++) {
+      final count = (q[n]['verses'] as List).length;
+      more.add(make('كم عدد آيات سورة ${name(n)}؟', '$count', '${count + 3}', '${count + 7}'));
+      if (n < q.length - 1) more.add(make('ما السورة التي بعد سورة ${name(n)}؟', name(n + 1), name(n + 3), name(n + 5)));
+      if (n > 0) more.add(make('ما السورة التي قبل سورة ${name(n)}؟', name(n - 1), name(n + 2), name(n + 4)));
+    }
+    if (mounted && i == 0) setState(() => questions = next());
+  }
+
   late List<(String, List<String>, int)> questions = next();
   @override
   void initState() {
     super.initState();
+    fromQuran();
     fetch();
   }
 
@@ -511,10 +534,10 @@ class _QuizState extends State<Quiz> {
   // لا يتكرر سؤال حتى تنتهي كل الأسئلة
   List<(String, List<String>, int)> next() {
     var seen = prefs.getStringList('seen') ?? [];
-    var left = all.where((x) => !seen.contains(x.$1)).toList();
+    var left = [...all, ...more].where((x) => !seen.contains(x.$1)).toList();
     if (left.length < 6) {
       seen = [];
-      left = [...all];
+      left = [...all, ...more];
     }
     left.shuffle();
     final take = left.take(6).toList();

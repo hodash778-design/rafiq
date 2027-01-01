@@ -1,4 +1,5 @@
 import 'lang.dart';
+import 'wallpapers.dart';
 import 'searchable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -109,14 +110,14 @@ class App extends StatelessWidget {
           locale: Locale(prefs.getString('ui') ?? 'ar'),
           supportedLocales: [for (final l in ui.keys) Locale(l)],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          theme: appTheme(Brightness.light),
-          darkTheme: appTheme(Brightness.dark),
+          theme: ramadanOn ? ramadanTheme() : appTheme(Brightness.light),
+          darkTheme: ramadanOn ? ramadanTheme() : appTheme(Brightness.dark),
           themeMode: themeNow(),
           navigatorKey: navKey,
           builder: (c, child) => MediaQuery(
               data: MediaQuery.of(c).copyWith(
                   textScaler: TextScaler.linear(prefs.getDouble('scale') ?? 1)),
-              child: child!),
+              child: Fx(child!)),
           home: const Home(),
         ),
       );
@@ -145,7 +146,7 @@ class NextPrayer extends StatelessWidget {
           sub = 'متبقي ${left.inHours} ساعة و${left.inMinutes % 60} دقيقة';
         }
         return Card(
-          color: const Color(0xFF0B5D4B),
+          color: Color(ramadanOn ? 0xFF4A2370 : 0xFF0B5D4B),
           child: ListTile(
             contentPadding: const EdgeInsets.all(20),
             title: Text(title, style: const TextStyle(color: Colors.white, fontSize: 24)),
@@ -178,6 +179,7 @@ class Home extends StatelessWidget {
       ('الحفظ', Icons.school, const Hifz()),
       ('السيرة', Icons.history_edu, const History()),
       ('الاستوديو', Icons.brush, const Studio()),
+      ('خلفيات إسلامية', Icons.wallpaper, const Wallpapers()),
       ('الأطفال', Icons.child_friendly, const Kids()),
       ('التجويد', Icons.palette, const Tajweed()),
       ('الأدعية', Icons.volunteer_activism, const Duas()),
@@ -216,7 +218,9 @@ class Home extends StatelessWidget {
             const NavigationDestination(icon: Icon(Icons.forum), label: 'المنتدى'),
             const NavigationDestination(icon: Icon(Icons.mosque), label: 'الصلاة'),
           ]),
-      body: CustomPaint(
+      body: Container(
+          decoration: ramadanOn ? BoxDecoration(image: DecorationImage(image: AssetImage(homeBg), fit: BoxFit.cover, colorFilter: const ColorFilter.mode(Color(0x99170A26), BlendMode.darken))) : null,
+          child: CustomPaint(
           painter: (prefs.getBool('zk_on') ?? false) ? Zakhrafa() : null,
           child: ListView(padding: const EdgeInsets.all(12), children: [
         const UpdateCheck(),
@@ -229,7 +233,7 @@ class Home extends StatelessWidget {
                 leading: const Icon(Icons.volunteer_activism),
                 title: Text(tl('التطبيق صدقة جارية، شاركه لتنال أجر الدلالة على الخير')),
                 onTap: () => launchUrl(Uri.https('wa.me', '/', {'text': 'جرّب تطبيق رفيق مسلم: قرآن وأذكار ومواقيت. انشره صدقة جارية.\n$appLink'}), mode: LaunchMode.externalApplication))),
-        if ((prefs.getInt('theme') ?? 0) == 0 && Theme.of(context).brightness == Brightness.light)
+        if ((prefs.getInt('theme') ?? 0) == 0 && (ramadanOn || Theme.of(context).brightness == Brightness.light))
         GridView.count(
           crossAxisCount: prefs.getInt('cols') ?? 3,
           childAspectRatio: (prefs.getInt('cols') ?? 3) == 4 ? .7 : .9,
@@ -245,7 +249,7 @@ class Home extends StatelessWidget {
             for (final (title, icon, page) in [...items]..sort((a, b) => rank(a.$3).compareTo(rank(b.$3))))
               ((prefs.getString('ui') ?? 'ar') == 'ar' ? title : english[title] ?? title, icon, artOf(page), () => open(context, page)),
           ]),
-      ])),
+      ]))),
     );
   }
 }

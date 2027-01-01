@@ -100,8 +100,8 @@ Future<void> hijriNotice() async {
   }
   if (!(prefs.getBool('hijri') ?? false)) return;
   const months = ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'];
-  const details = NotificationDetails(android: AndroidNotificationDetails('hijri', 'التاريخ الهجري',
-      importance: Importance.low, ongoing: true, showWhen: false, visibility: NotificationVisibility.public, timeoutAfter: 86400000));
+  const details = NotificationDetails(android: AndroidNotificationDetails('hijri_lock', 'التاريخ الهجري',
+      importance: Importance.defaultImportance, playSound: false, enableVibration: false, onlyAlertOnce: true, ongoing: true, showWhen: false, visibility: NotificationVisibility.public, timeoutAfter: 86400000));
   String words(DateTime d) {
     final h = HijriCalendar.fromDate(d);
     return '${h.hDay} ${months[h.hMonth - 1]} ${h.hYear} هـ';
