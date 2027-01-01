@@ -7,6 +7,7 @@ import 'package:just_audio_background/just_audio_background.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'more.dart';
 import 'plus.dart';
+import 'pro.dart';
 
 /// تلاوات من أرشيف الإنترنت لقراء غير موجودين في mp3quran (ليست مصاحف مضمونة الاكتمال)
 const archiveReciters = {'عبد الرحمن مسعد': 'a2025112aaaaa5', 'سلمان عبيد المطيري': 'salman-obaid-al-mutairi'};
