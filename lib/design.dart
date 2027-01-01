@@ -1,3 +1,4 @@
+import 'lang.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'main.dart';
@@ -48,10 +49,10 @@ class Header extends StatelessWidget {
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), border: Border.all(color: gold, width: 2)),
         child: CustomPaint(
           painter: Skyline(),
-          child: const Column(children: [
+          child: Column(children: [
             SizedBox(height: 14),
-            Text('رفيق مسلم', style: TextStyle(color: gold, fontSize: 30, fontWeight: FontWeight.bold, fontFamily: 'AmiriQuran')),
-            Text('رفيقك في رحلتك إلى الله', style: TextStyle(color: cream)),
+            Text(tl('رفيق مسلم'), style: TextStyle(color: gold, fontSize: 30, fontWeight: FontWeight.bold, fontFamily: 'AmiriQuran')),
+            Text(tl('رفيقك في رحلتك إلى الله'), style: TextStyle(color: cream)),
           ]),
         ),
       );
@@ -161,10 +162,10 @@ class NightHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     const moon = Color(0xFFA9BBEA);
     return Column(children: [
-      const Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+      Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
         Column(children: [
-          Text('رفيق مسلم', style: TextStyle(fontSize: 34, color: Colors.white, fontFamily: 'AmiriQuran')),
-          Text('طمأنينة الليل', style: TextStyle(color: moon)),
+          Text(tl('رفيق مسلم'), style: TextStyle(fontSize: 34, color: Colors.white, fontFamily: 'AmiriQuran')),
+          Text(tl('طمأنينة الليل'), style: TextStyle(color: moon)),
         ]),
         Icon(Icons.nightlight_round, size: 70, color: Colors.white),
       ]),

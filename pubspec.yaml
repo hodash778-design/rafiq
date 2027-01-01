@@ -1,7 +1,7 @@
 name: rafiq_al_muslim
 description: رفيق المسلم
 publish_to: none
-version: 1.2.0+23
+version: 1.2.1+24
 environment:
   sdk: ">=3.4.0 <4.0.0"
 dependencies:
@@ -22,12 +22,13 @@ dependencies:
   record: ^6.0.0
   url_launcher: ^6.3.0
   image_picker: ^1.1.2
+  permission_handler: ^12.0.0
   firebase_core: ^4.0.0
   firebase_messaging: ^16.0.0
   flutter_local_notifications: 18.0.1
 flutter:
   uses-material-design: true
-  assets: [assets/art/, assets/quran.json, assets/azkars.json, assets/pages.json, assets/muslim.json, assets/ahmad.json, assets/riyad.json, assets/adab.json, assets/abudawud.json, assets/tirmidhi.json, assets/nasai.json, assets/ibnmajah.json, assets/malik.json, assets/quran_tf.json, assets/nawawi.json, assets/bukhari.json, assets/simple.json, assets/quran_en.json, assets/quran_fr.json, assets/quran_es.json, assets/quran_id.json, assets/quran_bn.json, assets/quran_ru.json, assets/quran_sv.json, assets/quran_tr.json, assets/quran_ur.json, assets/quran_zh.json]
+  assets: [assets/icon.png, assets/ramadan/, assets/art/, assets/quran.json, assets/azkars.json, assets/pages.json, assets/muslim.json, assets/ahmad.json, assets/riyad.json, assets/adab.json, assets/abudawud.json, assets/tirmidhi.json, assets/nasai.json, assets/ibnmajah.json, assets/malik.json, assets/quran_tf.json, assets/nawawi.json, assets/bukhari.json, assets/simple.json, assets/quran_en.json, assets/quran_fr.json, assets/quran_es.json, assets/quran_id.json, assets/quran_bn.json, assets/quran_ru.json, assets/quran_sv.json, assets/quran_tr.json, assets/quran_ur.json, assets/quran_zh.json]
   fonts:
     - family: AmiriQuran
       fonts: [{asset: assets/AmiriQuran.ttf}]

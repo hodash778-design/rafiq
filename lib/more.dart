@@ -1,3 +1,4 @@
+import 'lang.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:audioplayers/audioplayers.dart';
@@ -32,7 +33,7 @@ void feedback() => launchUrl(
 
 Future<dynamic> asset(String n) async => jsonDecode(await rootBundle.loadString('assets/$n.json'));
 
-Widget page(String title, Widget body) => Scaffold(appBar: AppBar(title: Text(title)), body: body);
+Widget page(String title, Widget body) => Scaffold(appBar: AppBar(title: Text(tl(title))), body: body);
 
 Widget loaded(String n, Widget Function(List) build) => FutureBuilder(
     future: asset(n),
@@ -120,7 +121,7 @@ class _ListenState extends State<ListenPage> {
       await r.pipe(part.openWrite());
       await part.rename(target.path);
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('فشل التحميل')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tl('فشل التحميل'))));
     } finally {
       client.close();
       if (mounted) setState(() => loading = null);
@@ -147,7 +148,7 @@ class _ListenState extends State<ListenPage> {
     } catch (_) {
       if (!mounted) return;
       setState(() => playing = null);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر التشغيل، تأكد من الإنترنت')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tl('تعذر التشغيل، تأكد من الإنترنت'))));
     }
   }
 
@@ -190,7 +191,7 @@ class NamesPage extends StatelessWidget {
       t(6),
       StatefulBuilder(builder: (context, set) {
         return Column(children: [
-          TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'ابحث عن اسم'), onChanged: (v) => set(() => _q = v.trim())),
+          TextField(decoration: InputDecoration(prefixIcon: Icon(Icons.search), labelText: tl('ابحث عن اسم')), onChanged: (v) => set(() => _q = v.trim())),
           Expanded(
               child: GridView.count(crossAxisCount: 3, childAspectRatio: 1.6, children: [
             for (final n in names.split(' '))
@@ -223,7 +224,7 @@ class CalendarPage extends StatelessWidget {
           Text('${h.hDay} ${months[h.hMonth - 1]} ${h.hYear} هـ\n${now.day}/${now.month}/${now.year} م', textAlign: TextAlign.center, style: const TextStyle(fontSize: 24)),
           for (final (name, date) in list)
             ListTile(title: Text(name), trailing: Text('${date.day}/${date.month}/${date.year}')),
-          const Text('التواريخ حسابية وقد تختلف عن رؤية الهلال. الأيام البيض: 13 و14 و15 من كل شهر هجري.'),
+          Text(tl('التواريخ حسابية وقد تختلف عن رؤية الهلال. الأيام البيض: 13 و14 و15 من كل شهر هجري.')),
         ]));
   }
 }

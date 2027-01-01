@@ -1,4 +1,4 @@
-name: Rafiq 1.2.0
+name: Rafiq Ramadan 1
 on: [push, workflow_dispatch]
 jobs:
   apk:
@@ -25,7 +25,7 @@ jobs:
           import re
           p='android/app/src/main/AndroidManifest.xml'
           s=open(p,encoding='utf-8').read()
-          perms=''.join(f'<uses-permission android:name="android.permission.{n}"/>\n' for n in ['ACCESS_COARSE_LOCATION','ACCESS_FINE_LOCATION','POST_NOTIFICATIONS','RECEIVE_BOOT_COMPLETED','INTERNET','USE_EXACT_ALARM','SCHEDULE_EXACT_ALARM','WAKE_LOCK','FOREGROUND_SERVICE','FOREGROUND_SERVICE_MEDIA_PLAYBACK','WRITE_EXTERNAL_STORAGE','RECORD_AUDIO'])
+          perms=''.join(f'<uses-permission android:name="android.permission.{n}"/>\n' for n in ['ACCESS_COARSE_LOCATION','ACCESS_FINE_LOCATION','POST_NOTIFICATIONS','RECEIVE_BOOT_COMPLETED','INTERNET','USE_EXACT_ALARM','SCHEDULE_EXACT_ALARM','WAKE_LOCK','FOREGROUND_SERVICE','FOREGROUND_SERVICE_MEDIA_PLAYBACK','WRITE_EXTERNAL_STORAGE','RECORD_AUDIO','REQUEST_IGNORE_BATTERY_OPTIMIZATIONS'])
           pre='com.dexterous.flutterlocalnotifications.'
           rec=f'<receiver android:exported="false" android:name="{pre}ScheduledNotificationReceiver"/>\n<receiver android:exported="false" android:name="{pre}ScheduledNotificationBootReceiver"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>\n'
           rec+=f'<receiver android:exported="false" android:name="{pre}ActionBroadcastReceiver"/>\n'
@@ -62,5 +62,5 @@ jobs:
         env: {KEY_PASS: "${{ secrets.KEY_PASS }}"}
       - uses: actions/upload-artifact@v4
         with: {name: rafiq-apk, path: build/app/outputs/flutter-apk/app-release.apk}
-      - run: gh release create "v1.2.0-${{ github.run_number }}" build/app/outputs/flutter-apk/app-release.apk --title "رفيق مسلم" --notes "الإصدار 1.2.0" --prerelease
+      - run: gh release create "v1.2.1-${{ github.run_number }}" build/app/outputs/flutter-apk/app-release.apk --title "رفيق مسلم" --notes "الإصدار 1.2.1" --prerelease
         env: {GH_TOKEN: "${{ github.token }}"}

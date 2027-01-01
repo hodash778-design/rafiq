@@ -30,15 +30,29 @@ Future<void> _plan(int id, DateTime time, String title, [String body = 'اضغط
 /// الصباح بعد الفجر، الضحى بعد الشروق، المساء بعد العصر، النوم بعد العشاء بساعتين
 Future<void> scheduleReminders() async {
   await initNotes();
+  await hijriNotice();
   for (var i = 2000; i < 2056; i++) {
     await notes.cancel(i);
   }
-  for (var i = 2200; i < 2240; i++) {
+  for (var i = 2200; i < 2260; i++) {
     await notes.cancel(i);
   }
   final lat = prefs.getDouble('lat'), lng = prefs.getDouble('lng');
   if (!(prefs.getBool('reminders') ?? true)) return;
   final start = DateTime.now();
+  // ثلاثة تذكيرات ثابتة تتكرر يوميًا دون الحاجة لفتح التطبيق
+  for (final (id, hour, title, body) in [
+    (2220 + 19, 9, 'صلِّ على النبي ﷺ', 'اللهم صل وسلم على نبينا محمد'),
+    (2220 + 18, 14, 'الحمد لله', 'الحمد لله حمدًا كثيرًا طيبًا مباركًا فيه'),
+    (2220 + 17, 21, 'الاستغفار', 'أستغفر الله العظيم وأتوب إليه'),
+  ]) {
+    var at = DateTime(start.year, start.month, start.day, hour);
+    if (!at.isAfter(start)) at = at.add(const Duration(days: 1));
+    await notes.zonedSchedule(id, title, body, tz.TZDateTime.from(at, tz.UTC), const NotificationDetails(android: AndroidNotificationDetails('daily_zikr', 'تذكير يومي ثابت')),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.time,
+        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime);
+  }
   // تُعاد جدولتها مع كل فتح، فلا تظهر رسائل الغياب إلا لمن لم يفتح التطبيق
   for (final (slot, days, title, body) in [
     (2200, 2, 'ألا تريد الحسنات؟', 'وردك في انتظارك'),
@@ -76,6 +90,28 @@ Future<void> scheduleReminders() async {
       final third = fajr.subtract(fajr.difference(t.maghrib) ~/ 3);
       if (third.isAfter(now)) await _plan(2230 + d, third, 'الثلث الأخير من الليل', 'وقت الدعاء والاستغفار');
     }
+  }
+}
+
+/// التاريخ الهجري كإشعار ثابت يظهر على شاشة القفل
+Future<void> hijriNotice() async {
+  for (var i = 2300; i < 2331; i++) {
+    await notes.cancel(i);
+  }
+  if (!(prefs.getBool('hijri') ?? false)) return;
+  const months = ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'];
+  const details = NotificationDetails(android: AndroidNotificationDetails('hijri', 'التاريخ الهجري',
+      importance: Importance.low, ongoing: true, showWhen: false, visibility: NotificationVisibility.public, timeoutAfter: 86400000));
+  String words(DateTime d) {
+    final h = HijriCalendar.fromDate(d);
+    return '${h.hDay} ${months[h.hMonth - 1]} ${h.hYear} هـ';
+  }
+  final now = DateTime.now();
+  await notes.show(2300, words(now), 'رفيق مسلم', details);
+  for (var i = 1; i <= 30; i++) {
+    await notes.zonedSchedule(2300 + i, words(now.add(Duration(days: i))), 'رفيق مسلم', tz.TZDateTime.from(DateTime(now.year, now.month, now.day + i, 0, 1), tz.UTC), details,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime);
   }
 }
 

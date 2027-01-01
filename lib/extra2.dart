@@ -1,7 +1,13 @@
+import 'lang.dart';
+import 'package:flutter/services.dart';
+import 'cards.dart';
 import 'fun.dart';
 import 'searchable.dart';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+import 'package:image_picker/image_picker.dart';
 import 'dart:ui' as dui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -77,13 +83,13 @@ class _MemorizeState extends State<Memorize> {
                       await prefs.setInt('due_${widget.number}', DateTime.now().add(Duration(days: gaps[level < 4 ? level : 4])).millisecondsSinceEpoch);
                       if (context.mounted) Navigator.pop(context);
                     },
-                    child: const Text('حفظتها، ذكّرني بالمراجعة'));
+                    child: Text(tl('حفظتها، ذكّرني بالمراجعة')));
               }
               final text = '${verses[i]['text']}';
               return Card(
                   child: InkWell(
                       onTap: () => setState(() => shown.contains(i) ? shown.remove(i) : shown.add(i)),
-                      child: Padding(padding: const EdgeInsets.all(12), child: Column(children: [Text(shown.contains(i) ? '$text ﴿${i + 1}﴾' : '${text.split(' ').first} ……… ﴿${i + 1}﴾', textAlign: TextAlign.center, style: quranStyle), TextButton.icon(icon: const Icon(Icons.mic), label: const Text('اسمع وسجّل وقارن'), onPressed: () => open(context, Practice(widget.number, i + 1, text)))]))));
+                      child: Padding(padding: const EdgeInsets.all(12), child: Column(children: [Text(shown.contains(i) ? '$text ﴿${i + 1}﴾' : '${text.split(' ').first} ……… ﴿${i + 1}﴾', textAlign: TextAlign.center, style: quranStyle), TextButton.icon(icon: const Icon(Icons.mic), label: Text(tl('اسمع وسجّل وقارن')), onPressed: () => open(context, Practice(widget.number, i + 1, text)))]))));
             }));
   }
 }
@@ -128,7 +134,7 @@ class History extends StatelessWidget {
   Widget build(BuildContext context) => DefaultTabController(
       length: 3,
       child: Scaffold(
-          appBar: AppBar(title: const Text('السيرة والتاريخ'), bottom: const TabBar(tabs: [Tab(text: 'السيرة'), Tab(text: 'التاريخ'), Tab(text: 'الصحابة')])),
+          appBar: AppBar(title: Text(tl('السيرة والتاريخ')), bottom: const TabBar(tabs: [Tab(text: 'السيرة'), Tab(text: 'التاريخ'), Tab(text: 'الصحابة')])),
           body: TabBarView(children: [
             for (final list in [seerah, history, companions])
               Searchable((match) => ListView(children: [for (final (a, b) in list) if (match('$a $b')) Card(child: ListTile(title: Text(a), subtitle: Text(b, style: const TextStyle(height: 1.8))))]))
@@ -145,10 +151,150 @@ class Studio extends StatefulWidget {
 class _StudioState extends State<Studio> {
   static const colors = [Color(0xFF0A3D2E), Color(0xFF10254A), Color(0xFF4A1028), Color(0xFF2B2118), Color(0xFF000000)];
   final card = GlobalKey();
+  bool logo = false;
+  double logoSize = 48, logoOpacity = 1, custom = 1;
+  Alignment logoAt = Alignment.bottomLeft;
+  List<(String, Alignment)> stickers = const [];
+  final _undo = <Function>[], _redo = <Function>[];
+  bool _restoring = false;
+  double? get ratio => shape == 'مخصص' ? custom : shapes[shape];
+
+  Object _state() => (text, bg, size, mode, grad, art, frame, ornament, shape, dim, shadow, photo, ink, align, sign, logo, logoSize, logoOpacity, logoAt, stickers, custom);
+
+  Function _restorer() {
+    final a = (text, bg, size, mode, grad, art, frame, ornament, shape, dim, shadow);
+    final b = (photo, ink, align, sign, logo, logoSize, logoOpacity, logoAt, stickers, custom);
+    return () {
+      text = a.$1;
+      bg = a.$2;
+      size = a.$3;
+      mode = a.$4;
+      grad = a.$5;
+      art = a.$6;
+      frame = a.$7;
+      ornament = a.$8;
+      shape = a.$9;
+      dim = a.$10;
+      shadow = a.$11;
+      photo = b.$1;
+      ink = b.$2;
+      align = b.$3;
+      sign = b.$4;
+      logo = b.$5;
+      logoSize = b.$6;
+      logoOpacity = b.$7;
+      logoAt = b.$8;
+      stickers = b.$9;
+      custom = b.$10;
+    };
+  }
+
+  // كل تغيير يُسجل للتراجع
+  @override
+  void setState(VoidCallback fn) {
+    final before = _state();
+    final restore = _restorer();
+    super.setState(fn);
+    if (!_restoring && before != _state()) {
+      _undo.add(restore);
+      if (_undo.length > 100) _undo.removeAt(0);
+      _redo.clear();
+    }
+  }
+
+  void _step(List<Function> from, List<Function> to) {
+    if (from.isEmpty) return;
+    to.add(_restorer());
+    _restoring = true;
+    setState(() => from.removeLast()());
+    _restoring = false;
+  }
+
+  Future<void> background(String name) async {
+    final data = await rootBundle.load('assets/ramadan/$name.jpg');
+    if (mounted) setState(() { photo = data.buffer.asUint8List(); dim = .35; });
+  }
+
+  /// قالب تلقائي: خلفية وإطار ورمز متناسقة
+  Future<void> design([String? words, String? picture]) async {
+    final r = Random();
+    const pictures = ['night', 'mosque', 'dawn', 'mushaf', 'taraweeh', 'street', 'scroll', 'eid', '1', '2', '3', '4'];
+    if (words != null) setState(() => text = words);
+    setState(() {
+      frame = r.nextInt(frames.length);
+      ornament = ornaments[r.nextInt(ornaments.length)];
+      ink = null;
+      shadow = true;
+      mode = 0;
+      art = r.nextInt(2);
+    });
+    await background(picture ?? pictures[r.nextInt(pictures.length)]);
+  }
+
+  Future<void> preview() async {
+    final box = card.currentContext!.findRenderObject() as RenderRepaintBoundary;
+    final png = await (await box.toImage(pixelRatio: 3)).toByteData(format: dui.ImageByteFormat.png);
+    if (!mounted) return;
+    await showDialog(context: context, builder: (_) => Dialog.fullscreen(child: Stack(children: [
+          Positioned.fill(child: InteractiveViewer(maxScale: 5, child: Image.memory(png!.buffer.asUint8List()))),
+          const Positioned(top: 8, right: 8, child: CloseButton()),
+        ])));
+  }
+
+  List<Widget> decorations() => [
+        if (logo) Positioned.fill(child: Padding(padding: const EdgeInsets.all(14), child: Align(alignment: logoAt, child: Opacity(opacity: logoOpacity, child: Image.asset('assets/icon.png', width: logoSize))))),
+        for (final (i, s) in stickers.indexed)
+          Positioned.fill(
+              child: Align(
+                  alignment: s.$2,
+                  child: GestureDetector(
+                      onPanUpdate: (d) => setState(() => stickers = [...stickers]..[i] = (s.$1, Alignment((stickers[i].$2.x + d.delta.dx / 150).clamp(-1.0, 1.0), (stickers[i].$2.y + d.delta.dy / 150).clamp(-1.0, 1.0)))),
+                      onDoubleTap: () => setState(() => stickers = [...stickers]..removeAt(i)),
+                      child: Text(s.$1, style: const TextStyle(fontSize: 40))))),
+      ];
+
+  List<Widget> tools() => [
+        Wrap(alignment: WrapAlignment.center, spacing: 6, children: [
+          IconButton(icon: const Icon(Icons.undo), onPressed: () => _step(_undo, _redo)),
+          IconButton(icon: const Icon(Icons.redo), onPressed: () => _step(_redo, _undo)),
+          IconButton(icon: const Icon(Icons.zoom_in), onPressed: preview),
+          ActionChip(label: const Text('تصميم تلقائي'), onPressed: design),
+          ActionChip(label: const Text('خلفية عشوائية'), onPressed: () {
+            final r = Random();
+            setState(() { photo = null; mode = 0; grad = r.nextInt(gradients.length); art = r.nextInt(patterns.length); });
+          }),
+        ]),
+        const Text('مناسبات', textAlign: TextAlign.center),
+        Wrap(alignment: WrapAlignment.center, spacing: 6, children: [
+          for (final (name, words, picture) in occasions) ActionChip(label: Text(name), onPressed: () => design(words, picture)),
+        ]),
+        const Text('ملصقات: اسحبها، ودوس مرتين للحذف', textAlign: TextAlign.center),
+        Wrap(alignment: WrapAlignment.center, children: [
+          for (final e in const ['🌙', '⭐', '✨', '🏮', '🕌', '🕋', '📿', '🌴', '🌹', '۞']) TextButton(onPressed: () => setState(() => stickers = [...stickers, (e, Alignment.topCenter)]), child: Text(e, style: const TextStyle(fontSize: 24))),
+        ]),
+        SwitchListTile(title: const Text('شعار رفيق مسلم'), value: logo, onChanged: (v) => setState(() => logo = v)),
+        if (logo) ...[
+          Slider(value: logoSize, min: 24, max: 120, label: 'الحجم', onChanged: (v) => setState(() => logoSize = v)),
+          Slider(value: logoOpacity, min: .2, label: 'الشفافية', onChanged: (v) => setState(() => logoOpacity = v)),
+          Wrap(alignment: WrapAlignment.center, children: [
+            for (final a in const [Alignment.topRight, Alignment.topLeft, Alignment.bottomRight, Alignment.bottomLeft, Alignment.bottomCenter])
+              IconButton(icon: Icon(logoAt == a ? Icons.radio_button_checked : Icons.circle_outlined), onPressed: () => setState(() => logoAt = a)),
+          ]),
+        ],
+        if (shape == 'مخصص') Slider(value: custom, min: .45, max: 2, label: 'العرض إلى الطول', onChanged: (v) => setState(() => custom = v)),
+      ];
   String text = 'رَبِّ زِدْنِي عِلْمًا\n[طه: 114]';
   Color bg = colors.first;
   double size = 28;
   int mode = 0;
+  int grad = -1, art = 0, frame = 0;
+  String ornament = '☪', shape = 'حر';
+  double dim = .45;
+  bool shadow = false;
+  Uint8List? photo;
+  Color? ink;
+  TextAlign align = TextAlign.center;
+  String sign = 'رفيق مسلم';
   static const ready = ['رَبِّ زِدْنِي عِلْمًا\n[طه: 114]', 'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ\n[الرعد: 28]', 'إِنَّ مَعَ الْعُسْرِ يُسْرًا\n[الشرح: 6]'];
 
   Future<void> share() async {
@@ -166,34 +312,86 @@ class _StudioState extends State<Studio> {
       ListView(padding: const EdgeInsets.all(16), children: [
         RepaintBoundary(
             key: card,
-            child: Container(
+            child: Stack(children: [Container(
+                constraints: BoxConstraints(minHeight: ratio == null ? 0 : (MediaQuery.of(context).size.width - 32) / ratio!),
+                alignment: ratio == null ? null : Alignment.center,
                 padding: const EdgeInsets.all(28),
                 decoration: BoxDecoration(
+                    image: photo == null ? null : DecorationImage(image: MemoryImage(photo!), fit: BoxFit.cover, colorFilter: ColorFilter.mode(Colors.black.withValues(alpha: dim), BlendMode.darken)),
                     color: mode == 2 ? const Color(0xFFF7EFDA) : bg,
-                    gradient: mode == 1 ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [bg, const Color(0xFF9C7A2B)]) : null,
-                    border: Border.all(color: const Color(0xFFD4AF5A), width: 6),
+                    gradient: mode == 2 ? null : grad >= 0 ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: gradients[grad]) : mode == 1 ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [bg, const Color(0xFF9C7A2B)]) : null,
+                    border: frameBorder(frame),
                     borderRadius: mode == 3 ? const BorderRadius.vertical(top: Radius.circular(160), bottom: Radius.circular(18)) : BorderRadius.circular(24)),
-                child: Column(children: [
-                  const Text('☪', style: TextStyle(color: Color(0xFFD4AF5A), fontSize: 34)),
-                  Text(text, textAlign: TextAlign.center, style: TextStyle(fontFamily: 'AmiriQuran', color: mode == 2 ? bg : Colors.white, fontSize: size, height: 2)),
-                  const Text('رفيق مسلم', style: TextStyle(color: Color(0xFFD4AF5A))),
-                ]))),
+                child: CustomPaint(painter: Art(art), child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text(ornament, style: const TextStyle(color: Color(0xFFD4AF5A), fontSize: 34)),
+                  Text(text, textAlign: align, style: TextStyle(fontFamily: 'AmiriQuran', color: ink ?? (mode == 2 && photo == null ? bg : Colors.white), fontSize: size, height: 2, shadows: shadow ? const [Shadow(color: Colors.black87, blurRadius: 8, offset: Offset(1, 2))] : null)),
+                  Text(sign, style: const TextStyle(color: Color(0xFFD4AF5A))),
+                  const SizedBox(width: double.infinity, height: 40),
+                ]))), ...decorations()])),
+        Wrap(alignment: WrapAlignment.center, spacing: 6, children: [
+          for (final n in shapes.keys) ChoiceChip(label: Text(n), selected: shape == n, onSelected: (_) => setState(() => shape = n)),
+          for (final o in ornaments) ChoiceChip(label: Text(o.isEmpty ? 'بلا رمز' : o), selected: ornament == o, onSelected: (_) => setState(() => ornament = o)),
+          FilterChip(label: Text(tl('ظل للنص')), selected: shadow, onSelected: (v) => setState(() => shadow = v)),
+          for (final (i, d) in duas.indexed) ActionChip(label: Text('ذكر ${i + 1}'), onPressed: () => setState(() => text = d)),
+        ]),
+        if (photo != null) Slider(value: dim, max: .85, label: 'تعتيم الخلفية', onChanged: (v) => setState(() => dim = v)),
+        Wrap(alignment: WrapAlignment.center, spacing: 6, children: [
+          for (final i in const ['1', '2', '3', '4', 'street', 'suhoor', 'iftar', 'taraweeh', 'mushaf', 'notebook', 'dawn', 'eid', 'scroll', 'library', 'night', 'mosque', 'family', 'kids', 'zakat'])
+            InkWell(
+                onTap: () async {
+                  final data = await rootBundle.load('assets/ramadan/$i.jpg');
+                  if (mounted) setState(() { photo = data.buffer.asUint8List(); dim = .3; });
+                },
+                child: Image.asset('assets/ramadan/$i.jpg', width: 60, height: 90, fit: BoxFit.cover)),
+          for (final (i, g) in greetings.indexed) ActionChip(label: Text('تهنئة ${i + 1}'), onPressed: () => setState(() => text = g)),
+        ]),
+        ...tools(),
+        ActionChip(avatar: const Icon(Icons.auto_awesome), label: Text(tl('آيات مقترحة')), onPressed: () async {
+          final v = await pickVerse(context);
+          if (v != null && mounted) setState(() => text = v);
+        }),
+        Wrap(alignment: WrapAlignment.center, children: [
+          for (final (i, g) in gradients.indexed) IconButton(onPressed: () => setState(() => grad = i), icon: Container(width: 30, height: 30, decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: g)))),
+        ]),
+        Wrap(alignment: WrapAlignment.center, spacing: 6, children: [
+          for (final (i, n) in patterns.indexed) ChoiceChip(label: Text(n), selected: art == i, onSelected: (_) => setState(() => art = i)),
+        ]),
+        Wrap(alignment: WrapAlignment.center, spacing: 6, children: [
+          for (final (i, n) in frames.indexed) ChoiceChip(label: Text('إطار $n'), selected: frame == i, onSelected: (_) => setState(() => frame = i)),
+        ]),
         Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
           for (final (i, n) in const ['سادة', 'متدرج', 'فاتح', 'قبة'].indexed) ChoiceChip(label: Text(n), selected: mode == i, onSelected: (_) => setState(() => mode = i)),
         ]),
         Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
           for (final (i, r) in ready.indexed) ActionChip(label: Text('آية ${i + 1}'), onPressed: () => setState(() => text = r)),
         ]),
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [for (final c in colors) IconButton(icon: Icon(Icons.circle, color: c, size: 34), onPressed: () => setState(() => bg = c))]),
+        Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
+          ActionChip(avatar: const Icon(Icons.photo), label: Text(tl('خلفية من الموبايل')), onPressed: () async {
+            final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1200);
+            if (f == null) return;
+            final bytes = await f.readAsBytes();
+            if (mounted) setState(() => photo = bytes);
+          }),
+          if (photo != null) ActionChip(label: Text(tl('إزالة الخلفية')), onPressed: () => setState(() => photo = null)),
+          ActionChip(label: Text(tl('توقيعك')), onPressed: () async {
+            final v = await cleanText(context, 'اكتب التوقيع');
+            if (v != null && mounted) setState(() => sign = v);
+          }),
+          for (final (icon, a) in const [(Icons.format_align_right, TextAlign.right), (Icons.format_align_center, TextAlign.center), (Icons.format_align_justify, TextAlign.justify)])
+            IconButton(icon: Icon(icon), onPressed: () => setState(() => align = a)),
+          for (final c in inks)
+            IconButton(icon: Icon(Icons.format_color_text, color: c), onPressed: () => setState(() => ink = c)),
+        ]),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [for (final c in colors) IconButton(icon: Icon(Icons.circle, color: c, size: 34), onPressed: () => setState(() { bg = c; grad = -1; }))]),
         Slider(min: 18, max: 44, value: size, onChanged: (v) => setState(() => size = v)),
         OutlinedButton(
             onPressed: () async {
               final v = await ask(context, 'اكتب النص ومصدره');
               if (v != null) setState(() => text = v);
             },
-            child: const Text('اكتب نصك')),
-        FilledButton(onPressed: share, child: const Text('مشاركة كصورة')),
-        OutlinedButton(onPressed: () => open(context, Forum(draft: text)), child: const Text('نشر النص في المنتدى')),
+            child: Text(tl('اكتب نصك'))),
+        FilledButton(onPressed: share, child: Text(tl('مشاركة كصورة'))),
+        OutlinedButton(onPressed: () => open(context, Forum(draft: text)), child: Text(tl('نشر النص في المنتدى'))),
       ]));
 }
 
@@ -222,6 +420,22 @@ class Quiz extends StatefulWidget {
 
 class _QuizState extends State<Quiz> {
   static const all = [
+    ('كم عدد أركان الإيمان؟', ['ستة', 'خمسة', 'سبعة'], 0),
+    ('ما أول ما نزل من القرآن؟', ['الفاتحة', 'اقرأ', 'المدثر'], 1),
+    ('من النبي الملقب بخليل الله؟', ['آدم', 'إدريس', 'إبراهيم'], 2),
+    ('ماذا نقول قبل الأكل؟', ['بسم الله', 'الحمد لله', 'الله أكبر'], 0),
+    ('ماذا نقول بعد العطاس؟', ['بسم الله', 'الحمد لله', 'سبحان الله'], 1),
+    ('كم ركعة في الفجر؟', ['ثلاث', 'أربع', 'ركعتان'], 2),
+    ('من النبي الذي أُلين له الحديد؟', ['داود', 'نوح', 'لوط'], 0),
+    ('ما أقصر سورة؟', ['الفلق', 'الكوثر', 'الناس'], 1),
+    ('في أي شهر ليلة القدر؟', ['رجب', 'شوال', 'رمضان'], 2),
+    ('ماذا نفعل قبل الصلاة؟', ['الوضوء', 'الأكل', 'النوم'], 0),
+    ('من أول مؤذن في الإسلام؟', ['أنس', 'بلال', 'زيد'], 1),
+    ('من أم المؤمنين الأولى؟', ['عائشة', 'حفصة', 'خديجة'], 2),
+    ('ما عيدنا بعد رمضان؟', ['عيد الفطر', 'عيد الأضحى', 'عاشوراء'], 0),
+    ('من النبي الذي كان في بطن الحوت؟', ['يوسف', 'يونس', 'يحيى'], 1),
+    ('ما السورة التي تعدل ثلث القرآن؟', ['يس', 'الملك', 'الإخلاص'], 2),
+    ('أين نزل الوحي أول مرة؟', ['غار حراء', 'غار ثور', 'جبل أحد'], 0),
     ('ما اسم أم النبي ﷺ؟', ['آمنة', 'خديجة', 'فاطمة'], 0),
     ('أين ولد النبي ﷺ؟', ['المدينة', 'مكة', 'الطائف'], 1),
     ('ما أطول سورة؟', ['النساء', 'آل عمران', 'البقرة'], 2),
@@ -294,7 +508,7 @@ class _QuizState extends State<Quiz> {
                   FilledButton(onPressed: () => setState(() {
                         i = score = 0;
                         questions = next();
-                      }), child: const Text('مرة أخرى')),
+                      }), child: Text(tl('مرة أخرى'))),
                 ])
               : Column(mainAxisSize: MainAxisSize.min, children: [
                   Text(questions[i].$1, style: const TextStyle(fontSize: 22)),
@@ -356,7 +570,7 @@ Future<String?> cleanText(BuildContext context, String title, [String? ready]) a
   final text = ready ?? await ask(context, title);
   if (text == null) return null;
   if (text.length >= 1000 || banned.any(text.toLowerCase().contains)) {
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('النص طويل جدًا أو فيه رابط أو لفظ غير لائق')));
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tl('النص طويل جدًا أو فيه رابط أو لفظ غير لائق'))));
     return null;
   }
   return text;
@@ -373,7 +587,7 @@ Future<String?> forumName(BuildContext context) async {
   if (v == null) return null;
   final name = v.trim();
   if (name.split(RegExp(r'\s+')).length < 2 || name.length >= 40) {
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اكتب الاسم الأول واسم العائلة')));
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tl('اكتب الاسم الأول واسم العائلة'))));
     return null;
   }
   await prefs.setString('forumName', name);
@@ -427,7 +641,7 @@ class _ForumState extends State<Forum> {
     if (name == null || !mounted) return;
     final days = await showDialog<int>(
         context: context,
-        builder: (d) => SimpleDialog(title: const Text('يختفي المنشور بعد'), children: [
+        builder: (d) => SimpleDialog(title: Text(tl('يختفي المنشور بعد')), children: [
               for (final (n, label) in const [(1, 'يوم'), (2, 'يومين'), (3, '3 أيام')]) SimpleDialogOption(onPressed: () => Navigator.pop(d, n), child: Text(label)),
             ]));
     if (days == null || !mounted) return;
@@ -439,14 +653,14 @@ class _ForumState extends State<Forum> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-      appBar: AppBar(title: const Text('المنتدى'), actions: [IconButton(icon: const Icon(Icons.refresh), onPressed: reload)]),
+      appBar: AppBar(title: Text(tl('المنتدى')), actions: [IconButton(icon: const Icon(Icons.refresh), onPressed: reload)]),
       floatingActionButton: FloatingActionButton(onPressed: add, child: const Icon(Icons.edit)),
       body: FutureBuilder(
           future: data,
           builder: (_, s) {
-            if (s.hasError) return const Center(child: Text('المنتدى غير مفعّل بعد أو لا يوجد إنترنت'));
+            if (s.hasError) return Center(child: Text(tl('المنتدى غير مفعّل بعد أو لا يوجد إنترنت')));
             if (!s.hasData) return const Center(child: CircularProgressIndicator());
-            if (s.data!.isEmpty) return const Center(child: Text('لا توجد مشاركات بعد'));
+            if (s.data!.isEmpty) return Center(child: Text(tl('لا توجد مشاركات بعد')));
             return ListView(children: [for (final (id, text, d) in s.data!) PostCard(id, text, d, reload, key: ValueKey(id))]);
           }));
 }
@@ -495,7 +709,7 @@ class _PostState extends State<PostCard> {
       final d = doc(uid);
       await post('$posts/posts/${widget.id}/$path${d.isEmpty ? '' : '/$d'}', fields, token: token, method: d.isEmpty ? 'POST' : 'PATCH');
     });
-    if (ok && path == 'reports' && mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم الإبلاغ')));
+    if (ok && path == 'reports' && mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tl('تم الإبلاغ'))));
     if (ok) await load();
   }
 
@@ -531,17 +745,17 @@ class _PostState extends State<PostCard> {
                 const Spacer(),
                 IconButton(
                     icon: const Icon(Icons.flag_outlined),
-                    tooltip: 'إبلاغ',
+                    tooltip: tl('إبلاغ'),
                     onPressed: () => send('reports', (uid) => uid, {'fields': {}})),
               ]),
               if (who.isNotEmpty)
                 TextButton(
-                    onPressed: () => showDialog(context: context, builder: (_) => SimpleDialog(title: const Text('من تفاعل'), children: [for (final w in who) SimpleDialogOption(child: Text(w))])),
-                    child: const Text('من تفاعل؟')),
+                    onPressed: () => showDialog(context: context, builder: (_) => SimpleDialog(title: Text(tl('من تفاعل')), children: [for (final w in who) SimpleDialogOption(child: Text(w))])),
+                    child: Text(tl('من تفاعل؟'))),
               for (final c in comments) Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text('💬 $c')),
               TextButton.icon(
                   icon: const Icon(Icons.comment),
-                  label: const Text('أضف تعليقًا'),
+                  label: Text(tl('أضف تعليقًا')),
                   onPressed: () async {
                     final text = await cleanText(context, 'تعليقك');
                     if (text == null || !context.mounted) return;

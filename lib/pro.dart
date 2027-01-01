@@ -1,3 +1,5 @@
+import 'lang.dart';
+import 'archive.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:just_audio/just_audio.dart';
@@ -20,7 +22,7 @@ Future<String?> ask(BuildContext context, String title) {
   return showDialog<String>(
       context: context,
       builder: (c) => AlertDialog(title: Text(title), content: TextField(autofocus: true, onChanged: (x) => v = x), actions: [
-            TextButton(onPressed: () => Navigator.pop(c, v.trim().isEmpty ? null : v.trim()), child: const Text('حفظ'))
+            TextButton(onPressed: () => Navigator.pop(c, v.trim().isEmpty ? null : v.trim()), child: Text(tl('حفظ')))
           ]));
 }
 
@@ -56,7 +58,7 @@ class _RecitersState extends State<Reciters> {
       FutureBuilder(
           future: data,
           builder: (_, s) {
-            if (s.hasError) return const Center(child: Text('اتصل بالإنترنت لتحميل قائمة القراء'));
+            if (s.hasError) return Center(child: Text(tl('اتصل بالإنترنت لتحميل قائمة القراء')));
             if (!s.hasData) return const Center(child: CircularProgressIndicator());
             final fav = prefs.getStringList('favq') ?? [];
             final l = s.data!.where((r) => bare('${r['name']}').contains(bare(q))).toList()
@@ -66,7 +68,9 @@ class _RecitersState extends State<Reciters> {
               });
             return Column(children: [
               TextField(decoration: InputDecoration(labelText: 'ابحث بين ${s.data!.length} قارئ'), onChanged: (v) => setState(() => q = v)),
-              if (bare('أحمد كاسب').contains(bare(q))) ListTile(leading: const Icon(Icons.mic), title: const Text('أحمد كاسب'), onTap: () => open(context, const Kaseb())),
+              if (bare('أحمد كاسب').contains(bare(q))) ListTile(leading: const Icon(Icons.mic), title: Text(tl('أحمد كاسب')), onTap: () => open(context, const Kaseb())),
+              for (final n in archiveReciters.keys)
+                if (bare(n).contains(bare(q))) ListTile(leading: const Icon(Icons.mic), title: Text(n), onTap: () => open(context, ArchiveReciter(n))),
               Expanded(
                   child: ListView.builder(
                       itemCount: l.length,
@@ -131,7 +135,7 @@ class _PlayerState extends State<Player> {
       await quranPlayer.setAudioSource(list, initialIndex: k);
       await quranPlayer.play();
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر التشغيل، تأكد من الإنترنت')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tl('تعذر التشغيل، تأكد من الإنترنت'))));
     }
   }
 
@@ -145,7 +149,7 @@ class _PlayerState extends State<Player> {
       await r.pipe(part.openWrite());
       await part.rename(target.path);
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('فشل التحميل')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tl('فشل التحميل'))));
     } finally {
       c.close();
       if (mounted) setState(() => loading = null);
@@ -233,7 +237,7 @@ class _SebhaState extends State<Sebha> {
           Text(z, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22)),
           FilledButton.icon(
               icon: const Icon(Icons.add),
-              label: const Text('أضف ذكرك الخاص'),
+              label: Text(tl('أضف ذكرك الخاص')),
               onPressed: () async {
                 final v = await ask(context, 'اكتب الذكر');
                 if (v == null) return;
@@ -241,7 +245,7 @@ class _SebhaState extends State<Sebha> {
                 setState(() => z = v);
               }),
           SegmentedButton<int>(
-              segments: const [ButtonSegment(value: 0, label: Text('إلكترونية')), ButtonSegment(value: 1, label: Text('حبات')), ButtonSegment(value: 2, label: Text('مزخرفة')), ButtonSegment(value: 3, label: Text('خيط'))],
+              segments: [ButtonSegment(value: 0, label: Text(tl('إلكترونية'))), ButtonSegment(value: 1, label: Text(tl('حبات'))), ButtonSegment(value: 2, label: Text(tl('مزخرفة'))), ButtonSegment(value: 3, label: Text(tl('خيط')))],
               selected: {style},
               onSelectionChanged: (v) async {
                 await prefs.setInt('sebha', v.first);
@@ -272,7 +276,7 @@ class _SebhaState extends State<Sebha> {
             for (final g in [33, 100, 1000])
               ChoiceChip(label: Text('$g'), selected: (prefs.getInt('goal') ?? 33) == g, onSelected: (_) async { await prefs.setInt('goal', g); setState(() {}); })
           ]),
-          OutlinedButton.icon(onPressed: () => set(0), icon: const Icon(Icons.restart_alt), label: const Text('تصفير العداد')),
+          OutlinedButton.icon(onPressed: () => set(0), icon: const Icon(Icons.restart_alt), label: Text(tl('تصفير العداد'))),
         ]));
   }
 }
@@ -304,11 +308,11 @@ class _CalendarState extends State<Calendar> {
         ListView(padding: const EdgeInsets.all(12), children: [
           Card(child: Padding(padding: const EdgeInsets.all(14), child: Text('${selected == today ? 'اليوم ' : ''}${week[selected.weekday - 1]}\n${hijri(selected)}\n${selected.day}/${selected.month}/${selected.year} م', textAlign: TextAlign.center, style: const TextStyle(fontSize: 22)))),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            TextButton(onPressed: () => move(-12), child: const Text('سنة -')),
-            TextButton(onPressed: () => move(-1), child: const Text('شهر -')),
-            TextButton(onPressed: () => setState(() => selected = today), child: const Text('اليوم')),
-            TextButton(onPressed: () => move(1), child: const Text('شهر +')),
-            TextButton(onPressed: () => move(12), child: const Text('سنة +')),
+            TextButton(onPressed: () => move(-12), child: Text(tl('سنة -'))),
+            TextButton(onPressed: () => move(-1), child: Text(tl('شهر -'))),
+            TextButton(onPressed: () => setState(() => selected = today), child: Text(tl('اليوم'))),
+            TextButton(onPressed: () => move(1), child: Text(tl('شهر +'))),
+            TextButton(onPressed: () => move(12), child: Text(tl('سنة +'))),
           ]),
           Text('${selected.month}/${selected.year}', textAlign: TextAlign.center),
           GridView.count(crossAxisCount: 7, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), children: [
@@ -333,7 +337,7 @@ class _CalendarState extends State<Calendar> {
                 if (v != null) await prefs.setString(key(selected), v);
                 setState(() {});
               },
-              child: const Text('أضف مناسبة لهذا اليوم')),
+              child: Text(tl('أضف مناسبة لهذا اليوم'))),
         ]));
   }
 }
@@ -402,8 +406,8 @@ class Ahkam extends StatelessWidget {
         'الأحكام (${topics.length} موضوعًا)',
         StatefulBuilder(
             builder: (_, update) => ListView(children: [
-                  TextField(decoration: const InputDecoration(labelText: 'ابحث في الأحكام'), onChanged: (v) => update(() => q = v.trim())),
-                  const Padding(padding: EdgeInsets.all(12), child: Text('للمسائل الخاصة اسأل أهل العلم المختصين.')),
+                  TextField(decoration: InputDecoration(labelText: tl('ابحث في الأحكام')), onChanged: (v) => update(() => q = v.trim())),
+                  Padding(padding: EdgeInsets.all(12), child: Text(tl('للمسائل الخاصة اسأل أهل العلم المختصين.'))),
                   for (final e in topics.entries.where((e) => e.key.contains(q) || e.value.contains(q)))
                     ExpansionTile(key: ValueKey(e.key), title: Text(e.key), children: [Padding(padding: const EdgeInsets.all(14), child: SelectableText(e.value, style: const TextStyle(height: 2)))])
                 ])));
@@ -423,8 +427,8 @@ class Duas extends StatelessWidget {
               ? const Center(child: CircularProgressIndicator())
               : StatefulBuilder(builder: (context, set) {
                   return ListView(children: [
-                    TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'ابحث في الأدعية'), onChanged: (v) => set(() => _dq = v.trim())),
-                    Card(child: ListTile(title: const Text('أدعية القرآن الكريم'), onTap: () => open(context, const QuranDuas()))),
+                    TextField(decoration: InputDecoration(prefixIcon: Icon(Icons.search), labelText: tl('ابحث في الأدعية')), onChanged: (v) => set(() => _dq = v.trim())),
+                    Card(child: ListTile(title: Text(tl('أدعية القرآن الكريم')), onTap: () => open(context, const QuranDuas()))),
                     for (final e in (s.data as Map).entries.where((e) => ('${e.key}'.contains('دعاء') || '${e.key}'.contains('أدعية')) && '${e.key}'.contains(_dq)))
                       ListTile(title: Text(e.key), onTap: () => open(context, ZekrPage(e.key, flatten(e.value).toList())))
                   ]);
@@ -442,7 +446,7 @@ class _WirdsState extends State<Wirds> {
   Widget build(BuildContext context) {
     final list = prefs.getStringList('wirds') ?? [];
     return Scaffold(
-      appBar: AppBar(title: const Text('أورادي'), actions: [
+      appBar: AppBar(title: Text(tl('أورادي')), actions: [
         IconButton(
             icon: Icon(prefs.getInt('wirdAt') == null ? Icons.alarm_add : Icons.alarm_on),
             onPressed: () async {

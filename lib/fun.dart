@@ -1,3 +1,4 @@
+import 'lang.dart';
 import 'games.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -76,7 +77,7 @@ class _RafiqQuizState extends State<RafiqQuiz> {
             for (final o in options) Card(child: ListTile(title: Text(o), onTap: () => answer(o))),
           ] else ...[
             Text('نتيجتك $score من ${questions.length}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 26)),
-            FilledButton(onPressed: () => setState(() => start(level)), child: const Text('العب مرة أخرى')),
+            FilledButton(onPressed: () => setState(() => start(level)), child: Text(tl('العب مرة أخرى'))),
           ],
         ]),
       );

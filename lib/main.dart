@@ -1,3 +1,4 @@
+import 'lang.dart';
 import 'searchable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -25,6 +26,8 @@ import 'dart:async';
 import 'reminders.dart';
 import 'push.dart';
 import 'games.dart';
+import 'guide.dart';
+import 'ramadan.dart';
 import 'companions.dart';
 import 'fun.dart';
 import 'hsearch.dart';
@@ -168,6 +171,8 @@ class Home extends StatelessWidget {
       ('المساجد', Icons.mosque, const Mosques()),
       ('بحث الأحاديث', Icons.manage_search, const HadithSearch()),
       ('الألعاب', Icons.sports_esports, const Games()),
+      ('دليل الصلاة', Icons.menu_book, const Guide()),
+      ('رمضان كريم', Icons.nights_stay, const Ramadan()),
       ('صورتي', Icons.face, const Avatars()),
       ('قصص الأنبياء', Icons.child_care, const Prophets()),
       ('الحفظ', Icons.school, const Hifz()),
@@ -196,7 +201,7 @@ class Home extends StatelessWidget {
     ];
     return Scaffold(
       appBar: AppBar(
-          title: const Text('رفيق مسلم'),
+          title: Text(tl('رفيق مسلم')),
           leading: IconButton(icon: myAvatar() ?? const Icon(Icons.account_circle, size: 30), onPressed: () => open(context, const Login())),
           actions: [Builder(builder: (c) => IconButton(icon: const Icon(Icons.settings), onPressed: () => Scaffold.of(c).openEndDrawer()))]),
       endDrawer: const SideMenu(),
@@ -222,7 +227,7 @@ class Home extends StatelessWidget {
         Card(
             child: ListTile(
                 leading: const Icon(Icons.volunteer_activism),
-                title: const Text('التطبيق صدقة جارية، شاركه لتنال أجر الدلالة على الخير'),
+                title: Text(tl('التطبيق صدقة جارية، شاركه لتنال أجر الدلالة على الخير')),
                 onTap: () => launchUrl(Uri.https('wa.me', '/', {'text': 'جرّب تطبيق رفيق مسلم: قرآن وأذكار ومواقيت. انشره صدقة جارية.\n$appLink'}), mode: LaunchMode.externalApplication))),
         if ((prefs.getInt('theme') ?? 0) == 0 && Theme.of(context).brightness == Brightness.light)
         GridView.count(
@@ -269,10 +274,11 @@ class Tafsir extends StatelessWidget {
         })));
 }
 
-const english = {'الألعاب': 'Games', 'الصحابة': 'Companions', 'المساجد': 'Mosques', 'المسابقة': 'Quiz', 'صورتي': 'My Photo', 'بحث الأحاديث': 'Hadith Search', 'المصادر': 'Sources', 'المصحف': 'Mushaf', 'أذكار بعد الصلاة': 'After Prayer', 'المفضلة': 'Favorites', 'الأحكام': 'Rulings', 'أورادي': 'My Wird', 'الأدعية': 'Duas', 'رفيق': 'رفيق', 'حسابي': 'Account', 'التجويد': 'Tajweed', 'قصص الأنبياء': 'Prophets', 'الحفظ': 'Memorize', 'السيرة': 'Seerah', 'الاستوديو': 'Studio', 'الأطفال': 'Kids', 'المنتدى': 'Forum', 'الإذاعة': 'Radio', 'التفسير': 'Tafsir'};
+const english = {'رمضان كريم': 'Ramadan', 'دليل الصلاة': 'Prayer Guide', 'الألعاب': 'Games', 'الصحابة': 'Companions', 'المساجد': 'Mosques', 'المسابقة': 'Quiz', 'صورتي': 'My Photo', 'بحث الأحاديث': 'Hadith Search', 'المصادر': 'Sources', 'المصحف': 'Mushaf', 'أذكار بعد الصلاة': 'After Prayer', 'المفضلة': 'Favorites', 'الأحكام': 'Rulings', 'أورادي': 'My Wird', 'الأدعية': 'Duas', 'رفيق': 'رفيق', 'حسابي': 'Account', 'التجويد': 'Tajweed', 'قصص الأنبياء': 'Prophets', 'الحفظ': 'Memorize', 'السيرة': 'Seerah', 'الاستوديو': 'Studio', 'الأطفال': 'Kids', 'المنتدى': 'Forum', 'الإذاعة': 'Radio', 'التفسير': 'Tafsir'};
 
 // الأهم في الأعلى
 int rank(Widget w) {
+  if (w is Ramadan) return -1;
   const order = [SurahList, Mushaf, AzkarList, Reciters, PrayerPage, HadithPage, Ahkam, Radios, NamesPage, Tafsir, AfterPrayer, Sebha, Wirds, Duas];
   final i = order.indexOf(w.runtimeType);
   return i < 0 ? order.length : i;

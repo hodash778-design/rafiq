@@ -1,3 +1,4 @@
+import 'lang.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'main.dart';
@@ -22,7 +23,7 @@ class _TasbihState extends State<TasbihPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('السبحة')),
+        appBar: AppBar(title: Text(tl('السبحة'))),
         body: Center(
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             DropdownButton<String>(
@@ -40,7 +41,7 @@ class _TasbihState extends State<TasbihPage> {
               },
               child: Text('$count', style: const TextStyle(fontSize: 56)),
             ),
-            TextButton(onPressed: () => save(0), child: const Text('تصفير')),
+            TextButton(onPressed: () => save(0), child: Text(tl('تصفير'))),
           ]),
         ),
       );

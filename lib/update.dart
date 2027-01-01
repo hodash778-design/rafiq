@@ -1,21 +1,19 @@
+import 'lang.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'v14.dart';
 import 'main.dart';
+import 'setup.dart';
 
 // رقم هذا الإصدار: يزيد مع كل APK جديد
-const currentBuild = 23;
+const currentBuild = 24;
 
-const _news = '''• أشكال جديدة للتطبيق، ووضع ليلي تلقائي بعد المغرب
-• تذكيرات الأذكار والضحى والصيام والثلث الأخير
-• صفحة مصحف كاملة للقطة الشاشة
-• بحث في السور والأدعية والأحاديث وغيرها
-• المنتدى: الاسم، ومعرفة من تفاعل، وحذف منشورك
-• ألعاب جديدة، وصورة لحسابك على موبايلك
-• العشرة المبشرون، والمساجد القريبة، واختيار المحافظة
-• إشعار بالتحديثات القادمة''';
+const _news = '''• إصلاح ضبط الأذان والصلاة على النبي
+• رسائل أكثر وبدون تكرار، وزر لإيقاف الصوت
+• تحميل تلاوات أحمد كاسب
+• استوديو بخلفيتك وتوقيعك''';
 
 class UpdateCheck extends StatefulWidget {
   const UpdateCheck({super.key});
@@ -29,6 +27,7 @@ class _UpdateState extends State<UpdateCheck> {
   void initState() {
     super.initState();
     if (!asked) check();
+    WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) askBattery(context); });
     // تظهر مرة واحدة بعد تثبيت هذا الإصدار
     if (prefs.getInt('whatsNew') != currentBuild) {
       prefs.setInt('whatsNew', currentBuild);
@@ -37,9 +36,9 @@ class _UpdateState extends State<UpdateCheck> {
         showDialog(
             context: context,
             builder: (d) => AlertDialog(
-                  title: const Text('الجديد في رفيق مسلم 1.2.0'),
+                  title: Text(tl('الجديد في رفيق مسلم 1.2.1')),
                   content: const SingleChildScrollView(child: Text(_news)),
-                  actions: [FilledButton(onPressed: () => Navigator.pop(d), child: const Text('ابدأ'))],
+                  actions: [FilledButton(onPressed: () => Navigator.pop(d), child: Text(tl('ابدأ')))],
                 ));
       });
     }
@@ -63,7 +62,7 @@ class _UpdateState extends State<UpdateCheck> {
           context: context,
           barrierDismissible: false,
           builder: (d) => PopScope(canPop: false, child: AlertDialog(
-                title: const Text('فيه تحديث جديد لرفيق مسلم'),
+                title: Text(tl('فيه تحديث جديد لرفيق مسلم')),
                 content: Text('${info['notes']}'),
                 actions: [
                   if (canSkip)
@@ -72,12 +71,12 @@ class _UpdateState extends State<UpdateCheck> {
                           prefs.setInt('skipped', build);
                           Navigator.pop(d);
                         },
-                        child: const Text('تخطي هذا التحديث')),
+                        child: Text(tl('تخطي هذا التحديث'))),
                   FilledButton(
                       onPressed: () {
                         launchUrl(Uri.parse(appLink), mode: LaunchMode.externalApplication);
                       },
-                      child: const Text('حدّث الآن')),
+                      child: Text(tl('حدّث الآن'))),
                 ],
               )));
     } catch (_) {

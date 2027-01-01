@@ -1,3 +1,4 @@
+import 'lang.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -16,11 +17,11 @@ class _SurahListState extends State<SurahList> {
   final data = rootBundle.loadString('assets/quran.json').then((s) => jsonDecode(s) as List);
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('القرآن الكريم')),
+        appBar: AppBar(title: Text(tl('القرآن الكريم'))),
         body: FutureBuilder<List>(
           future: data,
           builder: (context, snap) {
-            if (snap.hasError) return const Center(child: Text('تعذر تحميل المصحف'));
+            if (snap.hasError) return Center(child: Text(tl('تعذر تحميل المصحف')));
             if (!snap.hasData) return const Center(child: CircularProgressIndicator());
             final all = snap.data!;
             final last = prefs.getInt('last');
@@ -31,7 +32,7 @@ class _SurahListState extends State<SurahList> {
             }
             final shown = [for (var i = 0; i < all.length; i++) if (bare('${all[i]['name']}').contains(bare(q))) i];
             return Column(children: [
-              TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'ابحث عن سورة'), onChanged: (v) => setState(() => q = v.trim())),
+              TextField(decoration: InputDecoration(prefixIcon: Icon(Icons.search), labelText: tl('ابحث عن سورة')), onChanged: (v) => setState(() => q = v.trim())),
               if (last != null)
                 TextButton(
                     onPressed: () => go(last),
@@ -70,7 +71,7 @@ class SurahPage extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Column(children: [
           if (id != 1 && id != 9)
-            const Text('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
+            Text(tl('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ'),
                 style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 24)),
           FutureBuilder<List?>(
             future: translation(),

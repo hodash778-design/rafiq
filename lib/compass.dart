@@ -1,3 +1,4 @@
+import 'lang.dart';
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
@@ -50,11 +51,11 @@ class _CompassState extends State<CompassPage> {
     final diff = (widget.qibla - atan2(y, x) * 180 / pi + 540) % 360 - 180;
     final ok = ready && diff.abs() < 5;
     return Scaffold(
-      appBar: AppBar(title: const Text('بوصلة القبلة')),
+      appBar: AppBar(title: Text(tl('بوصلة القبلة'))),
       body: Center(
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           if (failed)
-            const Text('هذا الهاتف لا يوفر حساس البوصلة.')
+            Text(tl('هذا الهاتف لا يوفر حساس البوصلة.'))
           else if (!ready)
             const CircularProgressIndicator()
           else
@@ -71,9 +72,9 @@ class _CompassState extends State<CompassPage> {
                   Transform.rotate(angle: diff * pi / 180, child: const Column(children: [Text('🕋', style: TextStyle(fontSize: 38)), Icon(Icons.arrow_upward, size: 90, color: Color(0xFF0A3D2E))])),
                 ])),
           Text('القبلة ${widget.qibla.round()}° من الشمال', style: const TextStyle(fontSize: 20)),
-          const Padding(
+          Padding(
             padding: EdgeInsets.all(20),
-            child: Text('ضع الهاتف أفقيًا بعيدًا عن المعادن، وحرّكه على شكل 8 للمعايرة. الاتجاه تقريبي (شمال مغناطيسي).', textAlign: TextAlign.center),
+            child: Text(tl('ضع الهاتف أفقيًا بعيدًا عن المعادن، وحرّكه على شكل 8 للمعايرة. الاتجاه تقريبي (شمال مغناطيسي).'), textAlign: TextAlign.center),
           ),
         ]),
       ),

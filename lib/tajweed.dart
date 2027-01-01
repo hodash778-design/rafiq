@@ -1,3 +1,4 @@
+import 'lang.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -47,7 +48,7 @@ class Tajweed extends StatelessWidget {
   Widget build(BuildContext context) => page(
       'التجويد',
       loaded('quran', (q) => ListView(children: [
-            ExpansionTile(title: const Text('دليل الألوان'), children: [
+            ExpansionTile(title: Text(tl('دليل الألوان')), children: [
               for (final r in rules.values) ListTile(dense: true, leading: Icon(Icons.circle, color: Color(r.$1)), title: Text(r.$2))
             ]),
             for (var i = 0; i < q.length; i++)
@@ -65,7 +66,7 @@ class TajweedSurah extends StatelessWidget {
       FutureBuilder(
           future: surah(number),
           builder: (_, s) {
-            if (s.hasError) return const Center(child: Text('اتصل بالإنترنت لفتح السورة أول مرة'));
+            if (s.hasError) return Center(child: Text(tl('اتصل بالإنترنت لفتح السورة أول مرة')));
             if (!s.hasData) return const Center(child: CircularProgressIndicator());
             return ListView.builder(
                 padding: const EdgeInsets.all(14),

@@ -1,3 +1,4 @@
+import 'lang.dart';
 import 'games.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -24,17 +25,19 @@ Future<bool> allowed() async =>
 Future<bool> salawat(bool on) async {
   await initNotes();
   await notes.cancel(1);
-  await clear(200, 80);
+  await clear(200, 100);
   if (on) {
     if (!await allowed()) return false;
     final every = prefs.getInt('every') ?? 60, now = DateTime.now();
-    var time = now.add(Duration(minutes: every));
+    // مواعيد ثابتة محسوبة من منتصف الليل، فلا يؤخرها فتح التطبيق
+    final midnight = DateTime(now.year, now.month, now.day);
+    var time = every > 0 ? midnight.add(Duration(minutes: (now.difference(midnight).inMinutes ~/ every + 1) * every)) : now;
     if (every == 0) {
       final m = prefs.getInt('salawatAt') ?? 600;
       time = DateTime(now.year, now.month, now.day, m ~/ 60, m % 60);
       if (!time.isAfter(now)) time = time.add(const Duration(days: 1));
     }
-    for (var i = 0; i < (every == 0 ? 1 : 1440 ~/ every); i++) {
+    for (var i = 0; i < (every == 0 ? 1 : (1440 ~/ every).clamp(1, 100)); i++) {
       await at(200 + i, time, 'صلِّ على النبي ﷺ', 'اللهم صل وسلم على نبينا محمد', 'salawat_voice', 'salawat', DateTimeComponents.time);
       time = time.add(Duration(minutes: every == 0 ? 1440 : every));
     }
@@ -85,11 +88,11 @@ class _SideMenuState extends State<SideMenu> {
             controller: search,
             onSubmitted: google,
             decoration: InputDecoration(
-                labelText: 'ابحث في جوجل',
+                labelText: tl('ابحث في جوجل'),
                 suffixIcon: IconButton(icon: ShaderMask(shaderCallback: (r) => const SweepGradient(colors: [Colors.blue, Colors.green, Colors.amber, Colors.red, Colors.blue]).createShader(r), child: const Icon(Icons.travel_explore, color: Colors.white, size: 30)), onPressed: () => google(search.text))),
           ),
           SwitchListTile(
-            title: const Text('تذكير الصلاة على النبي ﷺ'),
+            title: Text(tl('تذكير الصلاة على النبي ﷺ')),
             value: prefs.getBool('salawat') ?? false,
             onChanged: (v) async {
               await prefs.setBool('salawat', v);
@@ -122,7 +125,7 @@ class _SideMenuState extends State<SideMenu> {
           ),
           ListTile(
             leading: const Icon(Icons.alarm_add),
-            title: const Text('منبه صلاة على النبي في وقت محدد'),
+            title: Text(tl('منبه صلاة على النبي في وقت محدد')),
             onTap: () async {
               final t = await showTimePicker(context: context, initialTime: TimeOfDay.now(), builder: (c, w) => MediaQuery(data: MediaQuery.of(c).copyWith(alwaysUse24HourFormat: false), child: w!));
               if (t == null || !context.mounted) return;
@@ -138,13 +141,13 @@ class _SideMenuState extends State<SideMenu> {
             },
           ),
           SwitchListTile(
-            title: const Text('تذكيرات إيمانية بصوت العصفور'),
+            title: Text(tl('تذكيرات إيمانية بصوت العصفور')),
             value: prefs.getBool('tips') ?? false,
             onChanged: (v) async { await scheduleTips(v); if (mounted) setState(() {}); },
           ),
-          ListTile(leading: const Icon(Icons.campaign, color: Color(0xFF25D366)), title: const Text('قناة رفيق مسلم على واتساب'), onTap: () => launchUrl(Uri.parse('https://whatsapp.com/channel/0029VbEmtHk002TGC3bnfi12'), mode: LaunchMode.externalApplication)),
+          ListTile(leading: const Icon(Icons.campaign, color: Color(0xFF25D366)), title: Text(tl('قناة رفيق مسلم على واتساب')), onTap: () => launchUrl(Uri.parse('https://whatsapp.com/channel/0029VbEmtHk002TGC3bnfi12'), mode: LaunchMode.externalApplication)),
           SwitchListTile(
-            title: const Text('أذان الصلوات'),
+            title: Text(tl('أذان الصلوات')),
             value: prefs.getBool('adhan') ?? false,
             onChanged: (v) async {
               await prefs.setBool('adhan', v);
@@ -156,7 +159,7 @@ class _SideMenuState extends State<SideMenu> {
             },
           ),
           SwitchListTile(
-            title: const Text('تذكير الخميس والجمعة'),
+            title: Text(tl('تذكير الخميس والجمعة')),
             value: prefs.getBool('friday') ?? true,
             onChanged: (v) async {
               await prefs.setBool('friday', v);
@@ -166,12 +169,33 @@ class _SideMenuState extends State<SideMenu> {
           ),
           SwitchListTile(
             title: Text(tr('تذكير الأذكار والضحى', 'Azkar and Duha reminders')),
-            subtitle: const Text('يحتاج تحديد الموقع'),
+            subtitle: Text(tl('يحتاج تحديد الموقع')),
             value: prefs.getBool('reminders') ?? true,
             onChanged: (v) async {
               await prefs.setBool('reminders', v);
               await scheduleReminders();
               if (mounted) setState(() {});
+            },
+          ),
+          SwitchListTile(
+            title: const Text('التاريخ الهجري على شاشة القفل'),
+            value: prefs.getBool('hijri') ?? false,
+            onChanged: (v) async {
+              await prefs.setBool('hijri', v);
+              await initNotes();
+              await hijriNotice();
+              if (mounted) setState(() {});
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.stop_circle),
+            title: Text(tl('إيقاف صوت الأذان أو الصلاة على النبي الآن')),
+            onTap: () async {
+              await initNotes();
+              for (final n in await notes.getActiveNotifications()) {
+                if (n.id != null) await notes.cancel(n.id!);
+              }
+              if (prefs.getBool('salawat') ?? false) await salawat(true);
             },
           ),
           Text(tr('شكل التطبيق', 'App style')),
@@ -181,10 +205,10 @@ class _SideMenuState extends State<SideMenu> {
             items: [for (final (i, n) in const ['الحالي', 'الأخضر', 'القباب', 'الليلي'].indexed) DropdownMenuItem(value: i, child: Text(n))],
             onChanged: (v) async { await prefs.setInt('theme', v!); changed(); },
           ),
-          const Text('المحافظة أو العاصمة (بدل تحديد الموقع)'),
+          Text(tl('المحافظة أو العاصمة (بدل تحديد الموقع)')),
           DropdownButton<String>(
             isExpanded: true,
-            hint: const Text('اختر مكانك'),
+            hint: Text(tl('اختر مكانك')),
             value: prefs.getString('gov'),
             items: [for (final g in governorates.keys) DropdownMenuItem(value: g, child: Text(g))],
             onChanged: (v) async {
@@ -200,14 +224,14 @@ class _SideMenuState extends State<SideMenu> {
           DropdownButton<int>(
             isExpanded: true,
             value: prefs.getInt('mode') ?? 0,
-            items: const [
-              DropdownMenuItem(value: 0, child: Text('تلقائي: ليلي بعد المغرب')),
-              DropdownMenuItem(value: 1, child: Text('نهاري')),
-              DropdownMenuItem(value: 2, child: Text('ليلي')),
+            items: [
+              DropdownMenuItem(value: 0, child: Text(tl('تلقائي: ليلي بعد المغرب'))),
+              DropdownMenuItem(value: 1, child: Text(tl('نهاري'))),
+              DropdownMenuItem(value: 2, child: Text(tl('ليلي'))),
             ],
             onChanged: (v) async { await prefs.setInt('mode', v!); changed(); },
           ),
-          const Text('الخلفية (في الوضع النهاري)'),
+          Text(tl('الخلفية (في الوضع النهاري)')),
           DropdownButton<int>(
             isExpanded: true,
             value: prefs.getInt('bg') ?? 0,
@@ -215,43 +239,43 @@ class _SideMenuState extends State<SideMenu> {
             onChanged: (v) async { await prefs.setInt('bg', v!); changed(); },
           ),
           SwitchListTile(
-            title: const Text('زخرفة إسلامية'),
+            title: Text(tl('زخرفة إسلامية')),
             value: prefs.getBool('zk_on') ?? false,
             onChanged: (v) async { await prefs.setBool('zk_on', v); changed(); },
           ),
-          const Text('لون الأيقونات'),
+          Text(tl('لون الأيقونات')),
           Wrap(children: [
             for (final c in [0xFFC9A23F, 0xFF0B5D4B, 0xFF8E2C48, 0xFF2B5C9E, 0xFF7A4E2D])
               IconButton(icon: Icon(Icons.circle, color: Color(c)), onPressed: () async { await prefs.setInt('ic', c); changed(); })
           ]),
-          const Text('عدد الأيقونات في الصف'),
+          Text(tl('عدد الأيقونات في الصف')),
           SegmentedButton<int>(
             segments: const [ButtonSegment(value: 2, label: Text('2')), ButtonSegment(value: 3, label: Text('3')), ButtonSegment(value: 4, label: Text('4'))],
             selected: {prefs.getInt('cols') ?? 3},
             onSelectionChanged: (v) async { await prefs.setInt('cols', v.first); changed(); },
           ),
-          const Text('حجم الخط'),
+          Text(tl('حجم الخط')),
           Slider(
             min: 0.8, max: 1.6, divisions: 4,
             value: prefs.getDouble('scale') ?? 1,
             onChanged: (v) async { await prefs.setDouble('scale', v); changed(); },
           ),
           ListTile(leading: const Icon(Icons.feedback), title: Text(t(10)), onTap: feedback),
-          const Text('Language / لغة التطبيق'),
+          Text(tl('Language / لغة التطبيق')),
           DropdownButton<String>(
             isExpanded: true,
             value: prefs.getString('ui') ?? 'ar',
             items: [for (final e in ui.entries) DropdownMenuItem(value: e.key, child: Text(e.value[0]))],
             onChanged: (v) async { await prefs.setString('ui', v!); changed(); },
           ),
-          const Text('ترجمة القرآن'),
+          Text(tl('ترجمة القرآن')),
           DropdownButton<String>(
             isExpanded: true,
             value: prefs.getString('lang') == 'tf' ? 'ar' : prefs.getString('lang') ?? 'ar',
             items: [for (final e in langs.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
             onChanged: (v) async { await prefs.setString('lang', v!); changed(); },
           ),
-          const ExpansionTile(title: Text('دليل الاستخدام'), children: [
+          ExpansionTile(title: Text(tl('دليل الاستخدام')), children: [
             Text('القرآن: اختر السورة، ويُحفظ آخر موضع.\nالأذكار: اضغط العداد حتى ينتهي.\nالصلاة والقبلة: حدد موقعك أو مدينتك.\nالسبحة: اضغط الدائرة للعد.'),
           ]),
         ]),

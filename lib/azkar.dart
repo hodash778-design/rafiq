@@ -1,5 +1,7 @@
+import 'lang.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'main.dart';
 import 'library.dart';
@@ -44,7 +46,7 @@ class _AzkarListState extends State<AzkarList> {
   String plain(String s) => s.replaceAll(RegExp('[\u064B-\u065F\u0670\u0640 ]'), '').replaceAll(RegExp('[أإآ]'), 'ا');
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('الأذكار')),
+        appBar: AppBar(title: Text(tl('الأذكار'))),
         body: FutureBuilder<Map<String, dynamic>>(
           future: data,
           builder: (context, snap) {
@@ -52,7 +54,7 @@ class _AzkarListState extends State<AzkarList> {
             final list = snap.data!.entries.where((e) => plain(e.key).contains(plain(q))).toList()
               ..sort((a, b) => weight(a.key).compareTo(weight(b.key)));
             return Column(children: [
-              TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'ابحث في الأذكار'), onChanged: (v) => setState(() => q = v)),
+              TextField(decoration: InputDecoration(prefixIcon: Icon(Icons.search), labelText: tl('ابحث في الأذكار')), onChanged: (v) => setState(() => q = v)),
               Expanded(
                   child: ListView(children: [
                 for (final e in list) Card(child: ListTile(title: Text(e.key), onTap: () => open(context, ZekrPage(e.key, flatten(e.value).toList())))),
@@ -75,10 +77,16 @@ class _ZekrPageState extends State<ZekrPage> {
   late final left = [
     for (final z in widget.items) repeats('${z['zekr']}', int.tryParse('${z['count']}') ?? 1)
   ];
-  void count(int i) {
+  void count(int i, BuildContext card) {
     if (left[i] == 0) return;
     HapticFeedback.lightImpact();
     setState(() => left[i]--);
+    if (left[i] > 0 || i == left.length - 1) return;
+    // انتهى العدد: انزل تلقائيًا إلى الذكر التالي
+    final box = card.findRenderObject() as RenderBox;
+    final position = Scrollable.of(card).position;
+    final next = RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset + box.size.height;
+    position.animateTo(next.clamp(0.0, position.maxScrollExtent), duration: const Duration(milliseconds: 450), curve: Curves.easeInOut);
   }
 
   @override
@@ -87,9 +95,9 @@ class _ZekrPageState extends State<ZekrPage> {
         body: ListView.builder(
           padding: const EdgeInsets.all(12),
           itemCount: left.length,
-          itemBuilder: (_, i) => Card(
+          itemBuilder: (_, i) => Builder(builder: (card) => Card(
             child: InkWell(
-              onTap: () => count(i),
+              onTap: () => count(i, card),
               child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(children: [
@@ -99,13 +107,13 @@ class _ZekrPageState extends State<ZekrPage> {
                 Text(grade('${widget.items[i]['reference'] ?? ''}'), style: const TextStyle(color: Color(0xFFC9A23F))),
                 FavButton('${widget.items[i]['zekr']}'),
                 FilledButton(
-                  onPressed: left[i] > 0 ? () => count(i) : null,
+                  onPressed: left[i] > 0 ? () => count(i, card) : null,
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
                   child: Text(left[i] > 0 ? 'المتبقي ${left[i]}' : 'تم'),
                 ),
               ]),
             )),
-          ),
+          )),
         ),
       );
 }

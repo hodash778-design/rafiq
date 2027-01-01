@@ -1,5 +1,7 @@
+import 'lang.dart';
 import 'dart:convert';
 import 'dart:io';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:just_audio/just_audio.dart';
@@ -60,7 +62,7 @@ class _KasebState extends State<Kaseb> {
       FutureBuilder(
           future: data,
           builder: (_, s) {
-            if (s.hasError) return const Center(child: Text('تعذر تحميل التلاوات، تأكد من الإنترنت'));
+            if (s.hasError) return Center(child: Text(tl('تعذر تحميل التلاوات، تأكد من الإنترنت')));
             if (!s.hasData) return const Center(child: CircularProgressIndicator());
             final l = s.data!;
             return ListView.builder(
@@ -68,6 +70,7 @@ class _KasebState extends State<Kaseb> {
                 itemBuilder: (_, i) => ListTile(
                     leading: const Icon(Icons.play_circle),
                     title: Text(l[i].$1),
+                    trailing: IconButton(icon: const Icon(Icons.download), tooltip: tl('تحميل'), onPressed: () => launchUrl(l[i].$2, mode: LaunchMode.externalApplication)),
                     onTap: () async {
                       await quranPlayer.setAudioSource(ConcatenatingAudioSource(children: [for (final e in l) AudioSource.uri(e.$2, tag: MediaItem(id: e.$2.toString(), title: e.$1, artist: 'أحمد كاسب'))]), initialIndex: i);
                       quranPlayer.play();

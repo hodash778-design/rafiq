@@ -1,3 +1,4 @@
+import 'lang.dart';
 import 'hsearch.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -27,7 +28,7 @@ class _BookState extends State<HadithBook> {
   Widget build(BuildContext context) => page(
       widget.name,
       Column(children: [
-        TextField(controller: search, decoration: const InputDecoration(labelText: 'ابحث'), onChanged: (_) => setState(() {})),
+        TextField(controller: search, decoration: InputDecoration(labelText: tl('ابحث')), onChanged: (_) => setState(() {})),
         SizedBox(
             height: 48,
             child: ListView(scrollDirection: Axis.horizontal, children: [
@@ -121,8 +122,8 @@ class _RafiqState extends State<Rafiq> {
       'رفيق',
       ListView(padding: const EdgeInsets.all(16), children: [
         Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(answer, style: const TextStyle(fontSize: 18, height: 1.8)))),
-        if (target != null) FilledButton(onPressed: () => open(context, target!), child: const Text('افتح')),
-        TextField(onSubmitted: reply, decoration: const InputDecoration(labelText: 'اكتب سؤالك')),
+        if (target != null) FilledButton(onPressed: () => open(context, target!), child: Text(tl('افتح'))),
+        TextField(onSubmitted: reply, decoration: InputDecoration(labelText: tl('اكتب سؤالك'))),
         Wrap(spacing: 8, children: [for (final t in ['وصلت فين؟', 'تسبيح', 'قارئ', 'حكم', 'دعاء']) ActionChip(label: Text(t), onPressed: () => reply(t))]),
       ]));
 }
@@ -186,19 +187,19 @@ class _LoginState extends State<Login> {
         ListView(padding: const EdgeInsets.all(16), children: [
           if (user != null) ...[
             Text('مسجل باسم $user'),
-            TextButton(onPressed: () async { await prefs.remove('email'); await prefs.remove('refresh'); setState(() {}); }, child: const Text('تسجيل الخروج')),
+            TextButton(onPressed: () async { await prefs.remove('email'); await prefs.remove('refresh'); setState(() {}); }, child: Text(tl('تسجيل الخروج'))),
           ] else if (widget.create) ...[
-            TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'البريد الجديد')),
-            TextField(controller: pass, obscureText: true, decoration: const InputDecoration(labelText: 'كلمة سر جديدة (6 حروف على الأقل)')),
+            TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: tl('البريد الجديد'))),
+            TextField(controller: pass, obscureText: true, decoration: InputDecoration(labelText: tl('كلمة سر جديدة (6 حروف على الأقل)'))),
             const SizedBox(height: 12),
-            FilledButton(onPressed: busy ? null : () => send('signUp', creds), child: const Text('إنشاء الحساب')),
+            FilledButton(onPressed: busy ? null : () => send('signUp', creds), child: Text(tl('إنشاء الحساب'))),
           ] else ...[
-            TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'البريد')),
-            TextField(controller: pass, obscureText: true, decoration: const InputDecoration(labelText: 'كلمة السر')),
+            TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: tl('البريد'))),
+            TextField(controller: pass, obscureText: true, decoration: InputDecoration(labelText: tl('كلمة السر'))),
             const SizedBox(height: 12),
-            FilledButton(onPressed: busy ? null : () => send('signInWithPassword', creds), child: const Text('دخول')),
-            OutlinedButton(onPressed: () async { await Navigator.push(context, MaterialPageRoute(builder: (_) => const Login(create: true))); setState(() {}); }, child: const Text('حساب جديد')),
-            TextButton(onPressed: busy ? null : () => send('sendOobCode', {'requestType': 'PASSWORD_RESET', 'email': email.text.trim()}), child: const Text('نسيت كلمة السر')),
+            FilledButton(onPressed: busy ? null : () => send('signInWithPassword', creds), child: Text(tl('دخول'))),
+            OutlinedButton(onPressed: () async { await Navigator.push(context, MaterialPageRoute(builder: (_) => const Login(create: true))); setState(() {}); }, child: Text(tl('حساب جديد'))),
+            TextButton(onPressed: busy ? null : () => send('sendOobCode', {'requestType': 'PASSWORD_RESET', 'email': email.text.trim()}), child: Text(tl('نسيت كلمة السر'))),
           ],
           Text(message),
         ]));

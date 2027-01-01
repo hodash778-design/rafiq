@@ -14,6 +14,7 @@ Future<void> at(int id, DateTime time, String title, String body, String channel
         android: AndroidNotificationDetails(channel, channel,
             importance: Importance.max,
             priority: Priority.max,
+            styleInformation: BigTextStyleInformation(body),
             sound: sound == null ? null : RawResourceAndroidNotificationSound(sound),
             actions: const [AndroidNotificationAction('stop', 'إيقاف', cancelNotification: true)])),
     androidScheduleMode: exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
@@ -31,10 +32,8 @@ Future<void> clear(int from, int count) async {
 Future<bool> scheduleAdhan(bool on) async {
   await initNotes();
   await clear(100, 35);
-  // 90 يومًا مقدمًا، ولا تعاد الجدولة إلا بعد أسبوع أو تغيير الموقع
+  // يُعاد ضبطه مع كل فتح، لأن الإيقاف الإجباري ومنظفات الهاتف تمسح المنبهات
   final mark = '${prefs.getDouble('lat')},${prefs.getDouble('lng')}';
-  final last = prefs.getInt('adhanDone') ?? 0;
-  if (on && prefs.getString('adhanAt') == mark && DateTime.now().millisecondsSinceEpoch - last < 7 * 86400000) return true;
   await prefs.remove('adhanAt');
   await clear(1000, 150);
   if (on) {

@@ -1,3 +1,4 @@
+import 'lang.dart';
 import 'package:flutter/material.dart';
 import 'plus.dart';
 
@@ -13,7 +14,7 @@ class _SearchableState extends State<Searchable> {
   String q = '';
   @override
   Widget build(BuildContext context) => Column(children: [
-        TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'ابحث'), onChanged: (v) => setState(() => q = v.trim())),
+        TextField(decoration: InputDecoration(prefixIcon: Icon(Icons.search), labelText: tl('ابحث')), onChanged: (v) => setState(() => q = v.trim())),
         Expanded(child: widget.builder((s) => bare(s).contains(bare(q)))),
       ]);
 }

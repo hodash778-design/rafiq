@@ -1,3 +1,4 @@
+import 'lang.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
@@ -99,13 +100,13 @@ class _PracticeState extends State<Practice> {
   Widget build(BuildContext context) => page(
       'سجّل وقارن • آية ${widget.verse}',
       ListView(padding: const EdgeInsets.all(16), children: [
-        ExpansionTile(title: const Text('إظهار الآية'), children: [Text(widget.text, textAlign: TextAlign.center, style: quranStyle)]),
-        FilledButton.icon(onPressed: () => ayahSheet(context, widget.surah, widget.verse), icon: const Icon(Icons.volume_up), label: const Text('1. اسمع القارئ')),
+        ExpansionTile(title: Text(tl('إظهار الآية')), children: [Text(widget.text, textAlign: TextAlign.center, style: quranStyle)]),
+        FilledButton.icon(onPressed: () => ayahSheet(context, widget.surah, widget.verse), icon: const Icon(Icons.volume_up), label: Text(tl('1. اسمع القارئ'))),
         FilledButton.icon(onPressed: record, icon: Icon(recording ? Icons.stop : Icons.mic), label: Text(recording ? 'أوقف التسجيل' : '2. سجّل تلاوتك')),
-        OutlinedButton.icon(onPressed: file == null ? null : mine, icon: const Icon(Icons.play_arrow), label: const Text('3. اسمع تسجيلك وقارن')),
+        OutlinedButton.icon(onPressed: file == null ? null : mine, icon: const Icon(Icons.play_arrow), label: Text(tl('3. اسمع تسجيلك وقارن'))),
         const Divider(height: 32),
-        TextField(controller: typed, maxLines: 4, decoration: const InputDecoration(labelText: 'أو اكتب الآية من حفظك بالإملاء العادي')),
-        OutlinedButton(onPressed: check, child: const Text('صحّح كتابتي')),
+        TextField(controller: typed, maxLines: 4, decoration: InputDecoration(labelText: tl('أو اكتب الآية من حفظك بالإملاء العادي'))),
+        OutlinedButton(onPressed: check, child: Text(tl('صحّح كتابتي'))),
         if (result != null) Wrap(spacing: 6, children: [for (final (w, ok) in result!) Text(w, style: TextStyle(fontSize: 24, color: ok ? Colors.green : Colors.red))]),
         Text(note, textAlign: TextAlign.center),
       ]));
@@ -128,7 +129,7 @@ class DailyVerse extends StatelessWidget {
         final text = '${q[c]['verses'][n]['text']}\n[${q[c]['name']}: ${n + 1}]';
         return Card(
             child: ExpansionTile(
-                title: const Text('آية اليوم'),
+                title: Text(tl('آية اليوم')),
                 subtitle: Text(text, textAlign: TextAlign.center, style: const TextStyle(fontFamily: 'AmiriQuran', fontSize: 20, height: 2)),
                 children: [Padding(padding: const EdgeInsets.all(14), child: Text('${tf[c]['verses'][n]['translation']}', style: const TextStyle(height: 1.9)))]));
       });

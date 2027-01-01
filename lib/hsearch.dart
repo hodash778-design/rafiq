@@ -1,3 +1,4 @@
+import 'lang.dart';
 import 'games.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -51,8 +52,8 @@ class _HadithSearchState extends State<HadithSearch> {
     return Scaffold(
       appBar: AppBar(title: Text(tr('البحث في الأحاديث', 'Search Hadith'))),
       body: ListView(padding: const EdgeInsets.all(12), children: [
-        TextField(controller: field, decoration: const InputDecoration(labelText: 'اكتب كلمة من الحديث'), onChanged: (v) => setState(() => q = v.trim())),
-        if (q.length >= 3 && found.isEmpty) const Text('لا توجد نتيجة بهذه الكلمات'),
+        TextField(controller: field, decoration: InputDecoration(labelText: tl('اكتب كلمة من الحديث')), onChanged: (v) => setState(() => q = v.trim())),
+        if (q.length >= 3 && found.isEmpty) Text(tl('لا توجد نتيجة بهذه الكلمات')),
         for (final (text, book) in found) Card(child: ListTile(title: SelectableText(text), subtitle: Text(book))),
       ]),
     );

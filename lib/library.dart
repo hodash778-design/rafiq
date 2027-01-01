@@ -1,3 +1,4 @@
+import 'lang.dart';
 import 'searchable.dart';
 import 'dart:async';
 import 'package:flutter/gestures.dart';
@@ -42,7 +43,7 @@ class Favorites extends StatelessWidget {
     return page(
         'المفضلة',
         list.isEmpty
-            ? const Center(child: Text('اضغط القلب بجانب أي ذكر أو حديث'))
+            ? Center(child: Text(tl('اضغط القلب بجانب أي ذكر أو حديث')))
             : Searchable((match) => ListView(padding: const EdgeInsets.all(12), children: [
                 for (final x in list)
                   if (match(x))
@@ -164,7 +165,7 @@ class _MushafState extends State<Mushaf> {
         flush();
         blocks.add(Text('سورة ${quran[c - 1]['name']}', textAlign: TextAlign.center, style: const TextStyle(fontFamily: 'AmiriQuran', fontSize: 24, color: Colors.black)));
         if (c != 1 && c != 9) {
-          blocks.add(const Text('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ', textAlign: TextAlign.center, style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 22, color: Colors.black)));
+          blocks.add(Text(tl('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ'), textAlign: TextAlign.center, style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 22, color: Colors.black)));
         }
       }
       final sn = c, an = v;
@@ -190,10 +191,10 @@ class _MushafState extends State<Mushaf> {
         final marked = marks.contains('$current');
         return Scaffold(
           appBar: full ? null : AppBar(title: Text('صفحة ${current + 1}'), actions: [
-            IconButton(icon: const Icon(Icons.fullscreen), tooltip: 'صفحة كاملة', onPressed: () => setState(() => full = true)),
+            IconButton(icon: const Icon(Icons.fullscreen), tooltip: tl('صفحة كاملة'), onPressed: () => setState(() => full = true)),
             PopupMenuButton<int>(
                 icon: const Icon(Icons.menu_book),
-                tooltip: 'السور',
+                tooltip: tl('السور'),
                 onSelected: (n) {
                   var p = 0;
                   for (var i = 0; i < starts.length; i++) {

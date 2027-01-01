@@ -1,3 +1,4 @@
+import 'lang.dart';
 import 'package:adhan/adhan.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
@@ -51,12 +52,12 @@ class _PrayerState extends State<PrayerPage> {
   Widget build(BuildContext context) {
     final lat = prefs.getDouble('lat'), lng = prefs.getDouble('lng');
     final rows = <Widget>[
-      const Text('نستخدم موقعك لحساب المواقيت والقبلة على جهازك فقط.'),
-      const Card(child: ListTile(leading: Icon(Icons.info_outline), title: Text('أولًا افتح «الموقع GPS» من شريط الهاتف، ثم اضغط «تحديد موقعي» واسمح للتطبيق.'))),
-      FilledButton(onPressed: locate, child: const Text('تحديد موقعي')),
-      TextButton(onPressed: Geolocator.openLocationSettings, child: const Text('فتح إعدادات الموقع')),
+      Text(tl('نستخدم موقعك لحساب المواقيت والقبلة على جهازك فقط.')),
+      Card(child: ListTile(leading: Icon(Icons.info_outline), title: Text(tl('أولًا افتح «الموقع GPS» من شريط الهاتف، ثم اضغط «تحديد موقعي» واسمح للتطبيق.')))),
+      FilledButton(onPressed: locate, child: Text(tl('تحديد موقعي'))),
+      TextButton(onPressed: Geolocator.openLocationSettings, child: Text(tl('فتح إعدادات الموقع'))),
       DropdownButton<String>(
-        hint: const Text('أو اختر مدينة'),
+        hint: Text(tl('أو اختر مدينة')),
         items: [for (final c in cities.keys) DropdownMenuItem(value: c, child: Text(c))],
         onChanged: (c) => setPlace(cities[c]!.$1, cities[c]!.$2),
       ),
@@ -78,7 +79,7 @@ class _PrayerState extends State<PrayerPage> {
                   IconButton(icon: const Icon(Icons.remove), onPressed: () => shift(e.key, -1)),
                   Text('${prefs.getInt('adj_${e.key}') ?? 0} د'),
                   IconButton(icon: const Icon(Icons.add), onPressed: () => shift(e.key, 1)),
-                  TextButton(onPressed: () => testAdhan(e.key), child: const Text('جرّب الأذان')),
+                  TextButton(onPressed: () => testAdhan(e.key), child: Text(tl('جرّب الأذان'))),
                 ])
               : null,
           trailing: Text(TimeOfDay.fromDateTime(adjusted(e.key, e.value).toLocal()).format(context), style: const TextStyle(fontSize: 18)),
@@ -87,10 +88,10 @@ class _PrayerState extends State<PrayerPage> {
       rows.add(Text('اتجاه القبلة: ${Qibla(place).direction.round()}° من الشمال'));
       rows.add(FilledButton(
           onPressed: () => open(context, CompassPage(Qibla(place).direction)),
-          child: const Text('افتح بوصلة القبلة')));
+          child: Text(tl('افتح بوصلة القبلة'))));
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('مواقيت الصلاة')),
+      appBar: AppBar(title: Text(tl('مواقيت الصلاة'))),
       body: ListView(padding: const EdgeInsets.all(16), children: rows),
     );
   }
