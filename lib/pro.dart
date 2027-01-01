@@ -61,16 +61,13 @@ class _RecitersState extends State<Reciters> {
             if (s.hasError) return Center(child: Text(tl('اتصل بالإنترنت لتحميل قائمة القراء')));
             if (!s.hasData) return const Center(child: CircularProgressIndicator());
             final fav = prefs.getStringList('favq') ?? [];
-            final l = s.data!.where((r) => bare('${r['name']}').contains(bare(q))).toList()
+            final l = [...s.data!, {'id': 'kaseb', 'name': 'أحمد كاسب'}, for (final n in archiveReciters.keys) {'id': n, 'name': n}].where((r) => bare('${r['name']}').contains(bare(q))).toList()
               ..sort((a, b) {
                 final f = (fav.contains('${b['id']}') ? 1 : 0) - (fav.contains('${a['id']}') ? 1 : 0);
                 return f != 0 ? f : bare('${a['name']}').compareTo(bare('${b['name']}'));
               });
             return Column(children: [
               TextField(decoration: InputDecoration(labelText: 'ابحث بين ${s.data!.length} قارئ'), onChanged: (v) => setState(() => q = v)),
-              if (bare('أحمد كاسب').contains(bare(q))) ListTile(leading: const Icon(Icons.mic), title: Text(tl('أحمد كاسب')), onTap: () => open(context, const Kaseb())),
-              for (final n in archiveReciters.keys)
-                if (bare(n).contains(bare(q))) ListTile(leading: const Icon(Icons.mic), title: Text(n), onTap: () => open(context, ArchiveReciter(n))),
               Expanded(
                   child: ListView.builder(
                       itemCount: l.length,
@@ -86,7 +83,9 @@ class _RecitersState extends State<Reciters> {
                               }),
                           title: Text(l[i]['name']),
                           children: [
-                            for (final m in l[i]['moshaf'])
+                            if (l[i]['moshaf'] == null)
+                              ListTile(title: const Text('التلاوات المتاحة'), onTap: () => open(context, id == 'kaseb' ? const Kaseb() : ArchiveReciter(id))),
+                            for (final m in l[i]['moshaf'] ?? [])
                               ListTile(title: Text(m['name']), onTap: () => open(context, Player(l[i]['name'], m)))
                           ],
                         );

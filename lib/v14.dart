@@ -203,7 +203,7 @@ class Letters extends StatefulWidget {
 }
 
 class _LettersState extends State<Letters> {
-  final words = ['آدم', 'نوح', 'هود', 'صالح', 'إبراهيم', 'يوسف', 'موسى', 'عيسى', 'محمد', 'يونس', 'أيوب', 'داود', 'سليمان', 'مكة', 'رمضان', 'صلاة', 'زكاة', 'قرآن']..shuffle();
+  final words = ['آدم', 'نوح', 'هود', 'صالح', 'إبراهيم', 'يوسف', 'موسى', 'عيسى', 'محمد', 'يونس', 'أيوب', 'داود', 'سليمان', 'مكة', 'رمضان', 'صلاة', 'زكاة', 'قرآن', 'إسحاق', 'يعقوب', 'إسماعيل', 'لوط', 'شعيب', 'هارون', 'زكريا', 'يحيى', 'إلياس', 'إدريس', 'مريم', 'خديجة', 'عائشة', 'فاطمة', 'بلال', 'عمر', 'عثمان', 'علي', 'حمزة', 'المدينة', 'القدس', 'الكعبة', 'زمزم', 'عرفة', 'منى', 'صيام', 'سحور', 'إفطار', 'تراويح', 'قيام', 'صدقة', 'حج', 'عمرة', 'وضوء', 'أذان', 'إقامة', 'مسجد', 'محراب', 'منبر', 'إمام', 'سجود', 'ركوع', 'تسبيح', 'دعاء', 'استغفار', 'توبة', 'صبر', 'شكر', 'أمانة', 'صدق', 'إحسان', 'رحمة', 'بركة', 'جنة', 'هلال', 'فانوس', 'تمر', 'عيد', 'الفاتحة', 'البقرة', 'الكهف', 'الرحمن', 'الملك', 'الإخلاص', 'الفلق', 'الناس']..shuffle();
   int i = 0;
   late List<String> mixed = mix();
   String typed = '';
@@ -212,7 +212,7 @@ class _LettersState extends State<Letters> {
   @override
   Widget build(BuildContext context) => page(
       'رتب الحروف (${i + 1}/${words.length})',
-      Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+      SizedBox(width: double.infinity, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         Text(typed.isEmpty ? '؟' : typed, style: const TextStyle(fontSize: 40)),
         Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
           for (var k = 0; k < mixed.length; k++)
@@ -237,7 +237,7 @@ class _LettersState extends State<Letters> {
               child: Text(tl('أحسنت! التالي')))
         else
           TextButton(onPressed: () => setState(() { typed = ''; used.clear(); }), child: Text(tl('امسح'))),
-      ]));
+      ])));
 }
 
 class PrayerGuide extends StatelessWidget {

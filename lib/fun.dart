@@ -1,4 +1,5 @@
 import 'lang.dart';
+import 'more.dart';
 import 'games.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -46,11 +47,22 @@ class _RafiqQuizState extends State<RafiqQuiz> {
   void initState() {
     super.initState();
     start('سهل');
+    asset('quran').then((q) {
+      String name(int n) => '${q[n % q.length]['name']}';
+      for (var n = 0; n < q.length - 1; n++) {
+        final count = (q[n]['verses'] as List).length;
+        fromQuran.add(['كم عدد آيات سورة ${name(n)}؟', '$count', '${count + 2}', '${count + 5}']);
+        fromQuran.add(['ما السورة التي بعد سورة ${name(n)}؟', name(n + 1), name(n + 3), name(n + 5)]);
+      }
+      if (mounted) setState(() {});
+    });
   }
+
+  final fromQuran = <List<String>>[];
 
   void start(String l) {
     level = l;
-    questions = [..._levels[l]!]..shuffle();
+    questions = l == 'المصحف' ? ([...fromQuran]..shuffle()).take(10).toList() : ([..._levels[l]!]..shuffle());
     index = score = 0;
     mix();
   }
@@ -68,7 +80,7 @@ class _RafiqQuizState extends State<RafiqQuiz> {
         appBar: AppBar(title: Text(tr('مسابقة رفيق', 'Rafiq Quiz'))),
         body: ListView(padding: const EdgeInsets.all(16), children: [
           SegmentedButton<String>(
-              segments: [for (final l in _levels.keys) ButtonSegment(value: l, label: Text(l))],
+              segments: [for (final l in [..._levels.keys, 'المصحف']) ButtonSegment(value: l, label: Text(l))],
               selected: {level},
               onSelectionChanged: (v) => setState(() => start(v.first))),
           const SizedBox(height: 24),

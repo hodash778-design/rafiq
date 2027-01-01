@@ -272,43 +272,17 @@ class _StudioState extends State<Studio> {
                       child: sticker(s.$1)))),
       ];
 
-  List<Widget> tools() => [
-        Wrap(alignment: WrapAlignment.center, spacing: 6, children: [
-          IconButton(icon: const Icon(Icons.undo), onPressed: () => _step(_undo, _redo)),
-          IconButton(icon: const Icon(Icons.redo), onPressed: () => _step(_redo, _undo)),
-          IconButton(icon: const Icon(Icons.zoom_in), onPressed: preview),
-          ActionChip(label: const Text('تصميم تلقائي'), onPressed: design),
-          ActionChip(label: const Text('خلفية عشوائية'), onPressed: () {
-            final r = Random();
-            setState(() { photo = null; mode = 0; grad = r.nextInt(gradients.length); art = r.nextInt(patterns.length); });
-          }),
-        ]),
-        const Text('مناسبات', textAlign: TextAlign.center),
-        Wrap(alignment: WrapAlignment.center, spacing: 6, children: [
-          for (final (name, words, picture) in occasions) ActionChip(label: Text(name), onPressed: () => design(words, picture)),
-        ]),
-        const Text('ملصقات: اسحبها، ودوس مرتين للحذف', textAlign: TextAlign.center),
-        Wrap(alignment: WrapAlignment.center, children: [
-          for (final e in const ['🌙', '⭐', '✨', '🏮', '🕌', '🕋', '📿', '🌴', '🌹', '۞']) TextButton(onPressed: () => setState(() => stickers = [...stickers, (e, Alignment.topCenter)]), child: Text(e, style: const TextStyle(fontSize: 24))),
-        ]),
-        Wrap(alignment: WrapAlignment.center, children: [
-          for (final id in const ['d0', 'd1', 'd2', 'd3']) IconButton(iconSize: 40, onPressed: () => setState(() => stickers = [...stickers, (id, Alignment.topCenter)]), icon: SizedBox(width: 32, height: 40, child: FittedBox(child: sticker(id)))),
-        ]),
-        Wrap(alignment: WrapAlignment.center, spacing: 6, children: [
-          for (final (name, words, _) in occasions) OutlinedButton(onPressed: () => collection(words), child: Text('مجموعة $name')),
-        ]),
-        SwitchListTile(title: const Text('التوقيع (العلامة المائية)'), value: showSign, onChanged: (v) => setState(() => showSign = v)),
-        SwitchListTile(title: const Text('شعار رفيق مسلم'), value: logo, onChanged: (v) => setState(() => logo = v)),
-        if (logo) ...[
-          Slider(value: logoSize, min: 16, max: 80, label: 'الحجم', onChanged: (v) => setState(() => logoSize = v)),
-          Slider(value: logoOpacity, min: .2, label: 'الشفافية', onChanged: (v) => setState(() => logoOpacity = v)),
-          Wrap(alignment: WrapAlignment.center, children: [
-            for (final a in const [Alignment.topRight, Alignment.topLeft, Alignment.bottomRight, Alignment.bottomLeft, Alignment.bottomCenter])
-              IconButton(icon: Icon(logoAt == a ? Icons.radio_button_checked : Icons.circle_outlined), onPressed: () => setState(() => logoAt = a)),
-          ]),
-        ],
-        if (shape == 'مخصص') Slider(value: custom, min: .45, max: 2, label: 'العرض إلى الطول', onChanged: (v) => setState(() => custom = v)),
-      ];
+  Widget group(String title, IconData icon, List<Widget> c) => Card(child: ExpansionTile(leading: Icon(icon), title: Text(title), children: [
+        Padding(padding: const EdgeInsets.all(8), child: Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 6, children: c))
+      ]));
+
+  Widget texts(String title, IconData icon, List<String> list) => Card(child: ListTile(leading: Icon(icon), title: Text(title), trailing: const Icon(Icons.chevron_left), onTap: () async {
+        final v = await showModalBottomSheet<String>(context: context, builder: (d) => ListView(children: [
+              for (final item in list) ListTile(title: Text(item, textAlign: TextAlign.center, style: const TextStyle(fontFamily: 'AmiriQuran', height: 2)), onTap: () => Navigator.pop(d, item))
+            ]));
+        if (v != null && mounted) setState(() => text = v);
+      }));
+
   String text = 'رَبِّ زِدْنِي عِلْمًا\n[طه: 114]';
   Color bg = colors.first;
   double size = 28;
@@ -362,36 +336,59 @@ class _StudioState extends State<Studio> {
           final data = await rootBundle.load(a);
           if (mounted) setState(() { photo = data.buffer.asUint8List(); dim = .3; });
         }),
-        Wrap(alignment: WrapAlignment.center, spacing: 6, children: [
-          for (final n in shapes.keys) ChoiceChip(label: Text(n), selected: shape == n, onSelected: (_) => setState(() => shape = n)),
-          for (final o in ornaments) ChoiceChip(label: Text(o.isEmpty ? 'بلا رمز' : o), selected: ornament == o, onSelected: (_) => setState(() => ornament = o)),
-          FilterChip(label: Text(tl('ظل للنص')), selected: shadow, onSelected: (v) => setState(() => shadow = v)),
-          for (final (i, d) in duas.indexed) ActionChip(label: Text('ذكر ${i + 1}'), onPressed: () => setState(() => text = d)),
+        Wrap(alignment: WrapAlignment.center, children: [
+          IconButton(icon: const Icon(Icons.undo), onPressed: () => _step(_undo, _redo)),
+          IconButton(icon: const Icon(Icons.redo), onPressed: () => _step(_redo, _undo)),
+          IconButton(icon: const Icon(Icons.zoom_in), onPressed: preview),
+          ActionChip(label: const Text('تصميم تلقائي'), onPressed: design),
         ]),
-        if (photo != null) Slider(value: dim, max: .85, label: 'تعتيم الخلفية', onChanged: (v) => setState(() => dim = v)),
-        Wrap(alignment: WrapAlignment.center, spacing: 6, children: [
-          for (final (i, g) in greetings.indexed) ActionChip(label: Text('تهنئة ${i + 1}'), onPressed: () => setState(() => text = g)),
-        ]),
-        ...tools(),
-        ActionChip(avatar: const Icon(Icons.auto_awesome), label: Text(tl('آيات مقترحة')), onPressed: () async {
+        texts('الأذكار', Icons.auto_awesome, duas),
+        texts('الآيات', Icons.menu_book, ready),
+        texts('التهاني', Icons.celebration, greetings),
+        Card(child: ListTile(leading: const Icon(Icons.star), title: Text(tl('آيات مقترحة')), trailing: const Icon(Icons.chevron_left), onTap: () async {
           final v = await pickVerse(context);
           if (v != null && mounted) setState(() => text = v);
-        }),
-        Wrap(alignment: WrapAlignment.center, children: [
-          for (final (i, g) in gradients.indexed) IconButton(onPressed: () => setState(() => grad = i), icon: Container(width: 30, height: 30, decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: g)))),
+        })),
+        group('المناسبات', Icons.event, [
+          for (final (name, words, picture) in occasions) ActionChip(label: Text(name), onPressed: () => design(words, picture)),
+          for (final (name, words, _) in occasions) OutlinedButton(onPressed: () => collection(words), child: Text('مجموعة $name')),
         ]),
-        Wrap(alignment: WrapAlignment.center, spacing: 6, children: [
+        group('المقاس', Icons.aspect_ratio, [
+          for (final n in shapes.keys) ChoiceChip(label: Text(n), selected: shape == n, onSelected: (_) => setState(() => shape = n)),
+          if (shape == 'مخصص') Slider(value: custom, min: .45, max: 2, onChanged: (v) => setState(() => custom = v)),
+        ]),
+        group('الملصقات (دوس مرتين للحذف)', Icons.emoji_emotions, [
+          for (final e in const ['🌙', '⭐', '✨', '🏮', '🕌', '🕋', '📿', '🌴', '🌹', '۞']) TextButton(onPressed: () => setState(() => stickers = [...stickers, (e, Alignment.topCenter)]), child: Text(e, style: const TextStyle(fontSize: 24))),
+          for (final id in const ['d0', 'd1', 'd2', 'd3']) IconButton(iconSize: 40, onPressed: () => setState(() => stickers = [...stickers, (id, Alignment.topCenter)]), icon: SizedBox(width: 32, height: 40, child: FittedBox(child: sticker(id)))),
+        ]),
+        group('الشكل والزخرفة', Icons.palette, [
+          for (final o in ornaments) ChoiceChip(label: Text(o.isEmpty ? 'بلا رمز' : o), selected: ornament == o, onSelected: (_) => setState(() => ornament = o)),
           for (final (i, n) in patterns.indexed) ChoiceChip(label: Text(n), selected: art == i, onSelected: (_) => setState(() => art = i)),
-        ]),
-        Wrap(alignment: WrapAlignment.center, spacing: 6, children: [
           for (final (i, n) in frames.indexed) ChoiceChip(label: Text('إطار $n'), selected: frame == i, onSelected: (_) => setState(() => frame = i)),
-        ]),
-        Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
           for (final (i, n) in const ['سادة', 'متدرج', 'فاتح', 'قبة'].indexed) ChoiceChip(label: Text(n), selected: mode == i, onSelected: (_) => setState(() => mode = i)),
+          for (final (i, g) in gradients.indexed) IconButton(onPressed: () => setState(() => grad = i), icon: Container(width: 30, height: 30, decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: g)))),
+          for (final c in colors) IconButton(icon: Icon(Icons.circle, color: c, size: 34), onPressed: () => setState(() { bg = c; grad = -1; })),
         ]),
-        Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
-          for (final (i, r) in ready.indexed) ActionChip(label: Text('آية ${i + 1}'), onPressed: () => setState(() => text = r)),
+        group('الخط والكتابة', Icons.text_fields, [
+          FilterChip(label: Text(tl('ظل للنص')), selected: shadow, onSelected: (v) => setState(() => shadow = v)),
+          for (final c in inks) IconButton(icon: Icon(Icons.format_color_text, color: c), onPressed: () => setState(() => ink = c)),
+          for (final (icon, a) in const [(Icons.format_align_right, TextAlign.right), (Icons.format_align_center, TextAlign.center), (Icons.format_align_justify, TextAlign.justify)])
+            IconButton(icon: Icon(icon), onPressed: () => setState(() => align = a)),
+          Slider(min: 18, max: 44, value: size, onChanged: (v) => setState(() => size = v)),
+          ActionChip(label: Text(tl('توقيعك')), onPressed: () async {
+            final v = await cleanText(context, 'اكتب التوقيع');
+            if (v != null && mounted) setState(() => sign = v);
+          }),
+          SwitchListTile(title: const Text('التوقيع (العلامة المائية)'), value: showSign, onChanged: (v) => setState(() => showSign = v)),
+          SwitchListTile(title: const Text('شعار رفيق مسلم'), value: logo, onChanged: (v) => setState(() => logo = v)),
+          if (logo) ...[
+            Slider(value: logoSize, min: 16, max: 80, label: 'الحجم', onChanged: (v) => setState(() => logoSize = v)),
+            Slider(value: logoOpacity, min: .2, label: 'الشفافية', onChanged: (v) => setState(() => logoOpacity = v)),
+            for (final a in const [Alignment.topRight, Alignment.topLeft, Alignment.bottomRight, Alignment.bottomLeft, Alignment.bottomCenter])
+              IconButton(icon: Icon(logoAt == a ? Icons.radio_button_checked : Icons.circle_outlined), onPressed: () => setState(() => logoAt = a)),
+          ],
         ]),
+        if (photo != null) Slider(value: dim, max: .85, label: 'تعتيم الخلفية', onChanged: (v) => setState(() => dim = v)),
         Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
           ActionChip(avatar: const Icon(Icons.photo), label: Text(tl('خلفية من الموبايل')), onPressed: () async {
             final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1200);
@@ -400,17 +397,7 @@ class _StudioState extends State<Studio> {
             if (mounted) setState(() => photo = bytes);
           }),
           if (photo != null) ActionChip(label: Text(tl('إزالة الخلفية')), onPressed: () => setState(() => photo = null)),
-          ActionChip(label: Text(tl('توقيعك')), onPressed: () async {
-            final v = await cleanText(context, 'اكتب التوقيع');
-            if (v != null && mounted) setState(() => sign = v);
-          }),
-          for (final (icon, a) in const [(Icons.format_align_right, TextAlign.right), (Icons.format_align_center, TextAlign.center), (Icons.format_align_justify, TextAlign.justify)])
-            IconButton(icon: Icon(icon), onPressed: () => setState(() => align = a)),
-          for (final c in inks)
-            IconButton(icon: Icon(Icons.format_color_text, color: c), onPressed: () => setState(() => ink = c)),
         ]),
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [for (final c in colors) IconButton(icon: Icon(Icons.circle, color: c, size: 34), onPressed: () => setState(() { bg = c; grad = -1; }))]),
-        Slider(min: 18, max: 44, value: size, onChanged: (v) => setState(() => size = v)),
         OutlinedButton(
             onPressed: () async {
               final v = await ask(context, 'اكتب النص ومصدره');
