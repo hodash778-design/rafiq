@@ -231,6 +231,24 @@ class _StudioState extends State<Studio> {
     await background(picture ?? pictures[r.nextInt(pictures.length)]);
   }
 
+  /// أربعة تصاميم متناسقة للمناسبة تُشارك معًا
+  Future<void> collection(String words) async {
+    final dir = await getTemporaryDirectory();
+    final files = <XFile>[];
+    for (final (i, picture) in const ['street', 'night', 'dawn', 'mushaf'].indexed) {
+      await design(words, picture);
+      if (!mounted) return;
+      await precacheImage(MemoryImage(photo!), context);
+      await WidgetsBinding.instance.endOfFrame;
+      final box = card.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final png = await (await box.toImage(pixelRatio: 3)).toByteData(format: dui.ImageByteFormat.png);
+      final file = File('${dir.path}/rafiq_set_$i.png');
+      await file.writeAsBytes(png!.buffer.asUint8List());
+      files.add(XFile(file.path));
+    }
+    await Share.shareXFiles(files);
+  }
+
   Future<void> preview() async {
     final box = card.currentContext!.findRenderObject() as RenderRepaintBoundary;
     final png = await (await box.toImage(pixelRatio: 3)).toByteData(format: dui.ImageByteFormat.png);
@@ -250,7 +268,7 @@ class _StudioState extends State<Studio> {
                   child: GestureDetector(
                       onPanUpdate: (d) => setState(() => stickers = [...stickers]..[i] = (s.$1, Alignment((stickers[i].$2.x + d.delta.dx / 150).clamp(-1.0, 1.0), (stickers[i].$2.y + d.delta.dy / 150).clamp(-1.0, 1.0)))),
                       onDoubleTap: () => setState(() => stickers = [...stickers]..removeAt(i)),
-                      child: Text(s.$1, style: const TextStyle(fontSize: 40))))),
+                      child: sticker(s.$1)))),
       ];
 
   List<Widget> tools() => [
@@ -271,6 +289,12 @@ class _StudioState extends State<Studio> {
         const Text('ملصقات: اسحبها، ودوس مرتين للحذف', textAlign: TextAlign.center),
         Wrap(alignment: WrapAlignment.center, children: [
           for (final e in const ['🌙', '⭐', '✨', '🏮', '🕌', '🕋', '📿', '🌴', '🌹', '۞']) TextButton(onPressed: () => setState(() => stickers = [...stickers, (e, Alignment.topCenter)]), child: Text(e, style: const TextStyle(fontSize: 24))),
+        ]),
+        Wrap(alignment: WrapAlignment.center, children: [
+          for (final id in const ['d0', 'd1', 'd2', 'd3']) IconButton(iconSize: 40, onPressed: () => setState(() => stickers = [...stickers, (id, Alignment.topCenter)]), icon: SizedBox(width: 32, height: 40, child: FittedBox(child: sticker(id)))),
+        ]),
+        Wrap(alignment: WrapAlignment.center, spacing: 6, children: [
+          for (final (name, words, _) in occasions) OutlinedButton(onPressed: () => collection(words), child: Text('مجموعة $name')),
         ]),
         SwitchListTile(title: const Text('شعار رفيق مسلم'), value: logo, onChanged: (v) => setState(() => logo = v)),
         if (logo) ...[

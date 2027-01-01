@@ -19,6 +19,13 @@ jobs:
           r=android/app/src/main/res/raw
           mkdir -p $r && cp sounds/*.mp3 $r/
           echo '<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/*"/>' > $r/keep.xml
+      - name: Hijri widget
+        run: |
+          m=android/app/src/main
+          mkdir -p $m/java/com/rafiqmuslim/rafiq_al_muslim $m/res/layout $m/res/xml
+          cp widget/HijriWidget.java $m/java/com/rafiqmuslim/rafiq_al_muslim/
+          cp widget/hijri_widget.xml $m/res/layout/
+          cp widget/hijri_info.xml $m/res/xml/
       - name: Android setup
         run: |
           python3 - <<'PY'
@@ -29,6 +36,7 @@ jobs:
           pre='com.dexterous.flutterlocalnotifications.'
           rec=f'<receiver android:exported="false" android:name="{pre}ScheduledNotificationReceiver"/>\n<receiver android:exported="false" android:name="{pre}ScheduledNotificationBootReceiver"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>\n'
           rec+=f'<receiver android:exported="false" android:name="{pre}ActionBroadcastReceiver"/>\n'
+          rec+='<receiver android:exported="true" android:name="com.rafiqmuslim.rafiq_al_muslim.HijriWidget" android:label="التاريخ الهجري"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/hijri_info"/></receiver>\n'
           s=s.replace('<application',perms+'<application',1).replace('</application>',rec+'</application>')
           s=re.sub('android:label="[^"]*"','android:label="رفيق مسلم"',s)
           a='com.ryanheise.audioservice.'

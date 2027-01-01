@@ -88,3 +88,44 @@ Future<String?> pickVerse(BuildContext context) async {
             for (final v in list) SimpleDialogOption(onPressed: () => Navigator.pop(d, v), child: Text(v, style: const TextStyle(fontFamily: 'AmiriQuran', height: 2))),
           ]));
 }
+
+/// ملصقات مرسومة: d0 هلال، d1 فانوس، d2 نجمة ثمانية، d3 قبة
+Widget sticker(String id) => id.startsWith('d') && id.length == 2
+    ? CustomPaint(size: const Size(64, 80), painter: Shape(int.parse(id[1])))
+    : Text(id, style: const TextStyle(fontSize: 40));
+
+class Shape extends CustomPainter {
+  final int kind;
+  const Shape(this.kind);
+  @override
+  void paint(Canvas c, Size s) {
+    final w = s.width, h = s.height;
+    final gold = Paint()..shader = const LinearGradient(colors: [Color(0xFFFFE7A3), Color(0xFFB8860B)]).createShader(Offset.zero & s);
+    if (kind == 0) {
+      final moon = Path()..addOval(Rect.fromCircle(center: Offset(w * .5, h * .5), radius: w * .45));
+      final cut = Path()..addOval(Rect.fromCircle(center: Offset(w * .68, h * .42), radius: w * .38));
+      c.drawPath(Path.combine(PathOperation.difference, moon, cut), gold);
+    } else if (kind == 1) {
+      c.drawRect(Rect.fromLTWH(w * .48, 0, w * .04, h * .18), gold);
+      c.drawPath(Path()..moveTo(w * .2, h * .34)..quadraticBezierTo(w * .5, h * .05, w * .8, h * .34)..close(), gold);
+      c.drawRRect(RRect.fromLTRBR(w * .24, h * .36, w * .76, h * .82, const Radius.circular(8)), gold);
+      c.drawOval(Rect.fromLTWH(w * .36, h * .44, w * .28, h * .3), Paint()..color = const Color(0xFFFFF8DC));
+      c.drawPath(Path()..moveTo(w * .28, h * .84)..lineTo(w * .72, h * .84)..lineTo(w * .5, h)..close(), gold);
+    } else if (kind == 2) {
+      final side = w * .62;
+      final square = Rect.fromCenter(center: Offset(w / 2, h / 2), width: side, height: side);
+      c.drawRect(square, gold);
+      c.save();
+      c.translate(w / 2, h / 2);
+      c.rotate(0.785398);
+      c.translate(-w / 2, -h / 2);
+      c.drawRect(square, gold);
+      c.restore();
+    } else {
+      c.drawPath(Path()..moveTo(w * .08, h)..lineTo(w * .08, h * .65)..cubicTo(w * .02, h * .35, w * .42, h * .32, w * .5, h * .12)..cubicTo(w * .58, h * .32, w * .98, h * .35, w * .92, h * .65)..lineTo(w * .92, h)..close(), gold);
+    }
+  }
+
+  @override
+  bool shouldRepaint(Shape old) => old.kind != kind;
+}

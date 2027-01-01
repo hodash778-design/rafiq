@@ -226,7 +226,7 @@ class Ramadan extends StatelessWidget {
       go('إمساكية الشهر', Icons.calendar_month, const Imsakiya()),
       go('مكتبة رمضان', Icons.local_library, Scene('library', 'مكتبة رمضان', [
         go('البحث في الأحاديث', Icons.search, const HadithSearch('الصيام')),
-        for (final (name, link) in const [('أحاديث مشروحة: HadeethEnc', 'https://hadeethenc.com/ar'), ('فتاوى دار الإفتاء المصرية', 'https://www.dar-alifta.org')])
+        for (final (name, link) in const [('أحاديث مشروحة: HadeethEnc', 'https://hadeethenc.com/ar'), ('فتاوى دار الإفتاء المصرية', 'https://www.dar-alifta.org'), ('بوابة الأزهر', 'https://www.azhar.eg'), ('القرآن والتفسير: Quran.com', 'https://quran.com/ar'), ('كتب الحديث: Sunnah.com', 'https://sunnah.com'), ('تلاوات: MP3Quran', 'https://www.mp3quran.net/ar')])
           Card(child: ListTile(title: Text(name), trailing: const Icon(Icons.open_in_new), onTap: () => launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication))),
       ])),
       go('الزكاة والكفارات', Icons.volunteer_activism, const Zakat()),

@@ -179,6 +179,7 @@ class _SideMenuState extends State<SideMenu> {
           ),
           SwitchListTile(
             title: const Text('التاريخ الهجري على شاشة القفل'),
+            subtitle: const Text('وللساعة والتاريخ على الرئيسية: اضغط مطولًا على الشاشة ← الأدوات ← رفيق مسلم'),
             value: prefs.getBool('hijri') ?? false,
             onChanged: (v) async {
               await prefs.setBool('hijri', v);
