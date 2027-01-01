@@ -1,5 +1,6 @@
 import 'lang.dart';
 import 'package:flutter/material.dart';
+import 'design.dart';
 import 'more.dart';
 
 const gradients = [
@@ -13,7 +14,7 @@ const gradients = [
   [Color(0xFF603813), Color(0xFFB29F94)], [Color(0xFF12100E), Color(0xFF2B4162)], [Color(0xFF373B44), Color(0xFF4286F4)],
 ];
 const inks = [Colors.white, Color(0xFFD4AF5A), Colors.black, Color(0xFF9FE0B5), Color(0xFFFFF1C1), Color(0xFFA9D6FF), Color(0xFFFFC1CC), Color(0xFF0A3D2E)];
-const ornaments = ['☪', '۞', '✦', '❁', ''];
+const ornaments = ['☪', '۞', '✦', '❁', '﷽', '🌙', '🕋', '🏮', '📿', '✿', '❖', '۩', ''];
 const shapes = {'حر': null, 'انستجرام مربع': 1.0, 'انستجرام طولي': 4 / 5, 'حالة واتساب': 9 / 16, 'فيسبوك': 1.91, 'خلفية هاتف': 9 / 19.5, 'مخصص': null};
 const occasions = [
   ('رمضان', 'رمضان كريم\nتقبل الله منا ومنكم', 'street'),
@@ -43,12 +44,7 @@ class Art extends CustomPainter {
         c.drawCircle(Offset((i * 73.7) % w, (i * 41.3) % h), 1.0 + i % 3, p);
       }
     } else if (kind == 2) {
-      c.drawRect(Rect.fromLTWH(0, h - 24, w, 24), p);
-      c.drawOval(Rect.fromLTWH(w * .32, h - 70, w * .36, 92), p);
-      for (final x in [w * .12, w * .84]) {
-        c.drawRect(Rect.fromLTWH(x, h - 96, 14, 96), p);
-        c.drawCircle(Offset(x + 7, h - 96), 10, p);
-      }
+      drawMosque(c, Rect.fromLTWH(w * .05, h - w * .5, w * .9, w * .5), Paint()..color = const Color(0xFFF2C14E), .3);
     } else if (kind == 3) {
       for (final (x, y) in [(w * .12, 46.0), (w * .88, 46.0), (w * .22, 24.0), (w * .78, 24.0)]) {
         c.drawLine(Offset(x, 0), Offset(x, y), line);
@@ -101,7 +97,9 @@ class Shape extends CustomPainter {
   void paint(Canvas c, Size s) {
     final w = s.width, h = s.height;
     final gold = Paint()..shader = const LinearGradient(colors: [Color(0xFFFFE7A3), Color(0xFFB8860B)]).createShader(Offset.zero & s);
-    if (kind == 0) {
+    if (kind == 4) {
+      drawMosque(c, Offset.zero & s, gold);
+    } else if (kind == 0) {
       final moon = Path()..addOval(Rect.fromCircle(center: Offset(w * .5, h * .5), radius: w * .45));
       final cut = Path()..addOval(Rect.fromCircle(center: Offset(w * .68, h * .42), radius: w * .38));
       c.drawPath(Path.combine(PathOperation.difference, moon, cut), gold);

@@ -15,10 +15,88 @@ ThemeData _night() {
   );
 }
 
-ThemeData appTheme(Brightness b) {
+const ramadanSkins = [
+  [Color(0xFF06291F), Color(0xFF0F5C45), Color(0xFFE8C46A)], // فانوس
+  [Color(0xFF160A33), Color(0xFF45217A), Color(0xFFE9D38A)], // ليلة القدر
+  [Color(0xFF2B0B1C), Color(0xFF9A3B22), Color(0xFFFFC766)], // مغرب الإفطار
+  [Color(0xFF04142B), Color(0xFF12487A), Color(0xFFBFE3FF)], // السحور
+];
+
+class RamadanBg extends CustomPainter {
+  final int i;
+  const RamadanBg(this.i);
+  @override
+  void paint(Canvas c, Size s) {
+    final k = ramadanSkins[i], w = s.width, h = s.height;
+    c.drawRect(Offset.zero & s, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [k[0], k[1]]).createShader(Offset.zero & s));
+    final p = Paint()..color = k[2].withValues(alpha: .35);
+    for (var n = 0; n < 45; n++) {
+      c.drawCircle(Offset((n * 97.3) % w, (n * 53.9) % h), 1.0 + n % 2, p);
+    }
+    c.drawPath(Path.combine(PathOperation.difference, Path()..addOval(Rect.fromCircle(center: Offset(w * .82, h * .16), radius: 38)),
+        Path()..addOval(Rect.fromCircle(center: Offset(w * .87, h * .14), radius: 33))), p);
+    drawMosque(c, Rect.fromLTWH(0, h - w * .6, w, w * .6), Paint()..color = k[2], .14);
+  }
+
+  @override
+  bool shouldRepaint(RamadanBg old) => old.i != i;
+}
+
+/// مسجد بقبة بصلية ومآذن مدببة وأقواس
+void drawMosque(Canvas c, Rect r, Paint paint, [double alpha = 1]) {
+  Offset o(double x, double y) => Offset(r.left + x * r.width, r.top + y * r.height);
+  Path poly(List<double> v) => Path()..addPolygon([for (var i = 0; i < v.length; i += 2) o(v[i], v[i + 1])], true);
+  void dome(Path p, double x, double half, double base, double top) {
+    final a = o(x - half, base), t = o(x, top), b = o(x + half, base);
+    final l = o(x - half * 1.35, base - (base - top) * .55), rr = o(x + half * 1.35, l.dy);
+    final ry = r.top + (base - (base - top) * .55) * r.height;
+    p
+      ..moveTo(a.dx, a.dy)
+      ..cubicTo(l.dx, ry, o(x - half * .15, 0).dx, o(0, top + .1).dy, t.dx, t.dy)
+      ..cubicTo(o(x + half * .15, 0).dx, o(0, top + .1).dy, rr.dx, ry, b.dx, b.dy)
+      ..close();
+  }
+
+  var all = poly([.18, 1, .18, .66, .82, .66, .82, 1]);
+  void add(Path p) => all = Path.combine(PathOperation.union, all, p);
+  add(Path()..also((p) => dome(p, .5, .2, .68, .16)));
+  for (final x in [.27, .73]) {
+    add(Path()..also((p) => dome(p, x, .08, .68, .46)));
+  }
+  for (final x in [.09, .91]) {
+    add(poly([x - .025, 1, x - .025, .25, x, .05, x + .025, .25, x + .025, 1]));
+    add(poly([x - .045, .42, x + .045, .42, x + .045, .46, x - .045, .46]));
+  }
+  for (final x in [.34, .5, .66]) {
+    final door = Path()
+      ..addOval(Rect.fromPoints(o(x - .05, .76), o(x + .05, .9)))
+      ..addRect(Rect.fromPoints(o(x - .05, .83), o(x + .05, 1)));
+    all = Path.combine(PathOperation.difference, all, door);
+  }
+  c.saveLayer(r, Paint()..color = Color.fromRGBO(0, 0, 0, alpha));
+  c.drawPath(all, paint);
+  c.restore();
+}
+
+extension Also on Path {
+  void also(void Function(Path) f) => f(this);
+}
+
+ThemeData appTheme(Brightness b) => _theme(b).copyWith(pageTransitionsTheme: const PageTransitionsTheme(builders: {TargetPlatform.android: FadeForwardsPageTransitionsBuilder()}));
+
+ThemeData _theme(Brightness b) {
   final dark = b == Brightness.dark;
   final bg = prefs.getInt('bg') ?? 0;
   final style = prefs.getInt('theme') ?? 0;
+  if (style >= 4) {
+    final k = ramadanSkins[style - 4];
+    return ThemeData(
+      colorScheme: ColorScheme.fromSeed(seedColor: k[2], brightness: Brightness.dark).copyWith(primary: k[2], onPrimary: k[0], surface: k[0]),
+      scaffoldBackgroundColor: k[0],
+      appBarTheme: AppBarTheme(backgroundColor: k[0], foregroundColor: k[2], centerTitle: true),
+      cardTheme: CardThemeData(color: Color.lerp(k[0], k[1], .6), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: k[2].withValues(alpha: .5)))),
+    );
+  }
   if (dark || style == 3) return _night();
   final scheme = ColorScheme.fromSeed(seedColor: green, brightness: b).copyWith(
       primary: dark ? gold : green, onPrimary: dark ? deep : cream, surface: dark ? deep : cream);
@@ -123,7 +201,7 @@ class Tile extends StatelessWidget {
                     borderRadius: BorderRadius.circular(16),
                     gradient: const LinearGradient(colors: [Color(0xFF146B52), deep]),
                     border: Border.all(color: gold, width: 1.5)),
-                child: art == null ? Icon(icon, size: size, color: color) : Image.asset('assets/art/$art.png', width: size, height: size)),
+                child: art == null ? Icon(icon, size: size, color: color) : Image.asset('assets/art/$art.png', width: size, height: size, cacheWidth: (size * 3).round())),
             const SizedBox(height: 6),
             Text(title, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontSize: 13)),
           ]),

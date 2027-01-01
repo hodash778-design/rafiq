@@ -155,7 +155,8 @@ class _StudioState extends State<Studio> {
   bool logo = false, showSign = true;
   double logoSize = 28, logoOpacity = 1, custom = 1;
   Alignment logoAt = Alignment.bottomLeft;
-  List<(String, Alignment)> stickers = const [];
+  List<(String, Alignment, double)> stickers = const [];
+  int? sel;
   final _undo = <Function>[], _redo = <Function>[];
   bool _restoring = false;
   double? get ratio => shape == 'مخصص' ? custom : shapes[shape];
@@ -251,6 +252,7 @@ class _StudioState extends State<Studio> {
   }
 
   Future<void> preview() async {
+    await unselect();
     final box = card.currentContext!.findRenderObject() as RenderRepaintBoundary;
     final png = await (await box.toImage(pixelRatio: 3)).toByteData(format: dui.ImageByteFormat.png);
     if (!mounted) return;
@@ -267,14 +269,29 @@ class _StudioState extends State<Studio> {
               child: Align(
                   alignment: s.$2,
                   child: GestureDetector(
-                      onPanUpdate: (d) => setState(() => stickers = [...stickers]..[i] = (s.$1, Alignment((stickers[i].$2.x + d.delta.dx / 150).clamp(-1.0, 1.0), (stickers[i].$2.y + d.delta.dy / 150).clamp(-1.0, 1.0)))),
-                      onDoubleTap: () => setState(() => stickers = [...stickers]..removeAt(i)),
-                      child: sticker(s.$1)))),
+                      onTap: () => setState(() => sel = i),
+                      onPanStart: (_) => setState(() => sel = i),
+                      onPanUpdate: (d) => setState(() => stickers = [...stickers]..[i] = (s.$1, Alignment((stickers[i].$2.x + d.delta.dx / 150).clamp(-1.0, 1.0), (stickers[i].$2.y + d.delta.dy / 150).clamp(-1.0, 1.0)), s.$3)),
+                      child: Container(
+                          decoration: BoxDecoration(border: Border.all(color: sel == i ? Colors.white : Colors.transparent)),
+                          child: SizedBox(width: 64 * s.$3, height: 80 * s.$3, child: FittedBox(child: sticker(s.$1))))))),
       ];
 
-  Widget group(String title, IconData icon, List<Widget> c) => Card(child: ExpansionTile(leading: Icon(icon), title: Text(title), children: [
-        Padding(padding: const EdgeInsets.all(8), child: Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 6, children: c))
-      ]));
+  void resize(double by) {
+    if (sel == null || sel! >= stickers.length) return;
+    final s = stickers[sel!];
+    setState(() => stickers = [...stickers]..[sel!] = (s.$1, s.$2, (s.$3 * by).clamp(.4, 3.0)));
+  }
+
+  Future<void> unselect() async {
+    setState(() => sel = null);
+    await WidgetsBinding.instance.endOfFrame;
+  }
+
+  Widget group(String title, IconData icon, List<Widget> c) => Card(child: Padding(padding: const EdgeInsets.all(8), child: Column(children: [
+        Text(title),
+        Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 6, children: c)
+      ])));
 
   Widget texts(String title, IconData icon, List<String> list) => Card(child: ListTile(leading: Icon(icon), title: Text(title), trailing: const Icon(Icons.chevron_left), onTap: () async {
         final v = await showModalBottomSheet<String>(context: context, builder: (d) => ListView(children: [
@@ -298,6 +315,7 @@ class _StudioState extends State<Studio> {
   static const ready = ['رَبِّ زِدْنِي عِلْمًا\n[طه: 114]', 'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ\n[الرعد: 28]', 'إِنَّ مَعَ الْعُسْرِ يُسْرًا\n[الشرح: 6]', 'وَقُل رَّبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا\n[الإسراء: 24]', 'إِنَّ اللَّهَ مَعَ الصَّابِرِينَ\n[البقرة: 153]', 'وَرَحْمَتِي وَسِعَتْ كُلَّ شَيْءٍ\n[الأعراف: 156]', 'فَاذْكُرُونِي أَذْكُرْكُمْ\n[البقرة: 152]', 'لَا تَقْنَطُوا مِن رَّحْمَةِ اللَّهِ\n[الزمر: 53]', 'ادْعُونِي أَسْتَجِبْ لَكُمْ\n[غافر: 60]', 'وَهُوَ مَعَكُمْ أَيْنَ مَا كُنتُمْ\n[الحديد: 4]', 'لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ\n[إبراهيم: 7]', 'شَهْرُ رَمَضَانَ الَّذِي أُنزِلَ فِيهِ الْقُرْآنُ\n[البقرة: 185]'];
 
   Future<void> share() async {
+    await unselect();
     final box = card.currentContext!.findRenderObject() as RenderRepaintBoundary;
     final image = await box.toImage(pixelRatio: 3);
     final bytes = await image.toByteData(format: dui.ImageByteFormat.png);
@@ -329,20 +347,22 @@ class _StudioState extends State<Studio> {
                   if (showSign) Text(sign, style: const TextStyle(color: Color(0xFFD4AF5A), fontSize: 11)),
                   const SizedBox(width: double.infinity, height: 40),
                 ]))), ...decorations()])))))),
-        Expanded(child: ListView(padding: const EdgeInsets.all(16), children: [
-        FilledButton.icon(icon: const Icon(Icons.wallpaper), label: const Text('الخلفيات'), onPressed: () async {
-          final a = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const Wallpapers(pick: true)));
-          if (a == null) return;
-          final data = await rootBundle.load(a);
-          if (mounted) setState(() { photo = data.buffer.asUint8List(); dim = .3; });
-        }),
+        if (sel != null && sel! < stickers.length) Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          IconButton(icon: const Icon(Icons.remove_circle), onPressed: () => resize(.85)),
+          IconButton(icon: const Icon(Icons.add_circle), onPressed: () => resize(1.18)),
+          FilledButton.icon(icon: const Icon(Icons.delete), label: const Text('حذف الملصق'), onPressed: () => setState(() { stickers = [...stickers]..removeAt(sel!); sel = null; })),
+        ]),
         Wrap(alignment: WrapAlignment.center, children: [
           IconButton(icon: const Icon(Icons.undo), onPressed: () => _step(_undo, _redo)),
           IconButton(icon: const Icon(Icons.redo), onPressed: () => _step(_redo, _undo)),
           IconButton(icon: const Icon(Icons.zoom_in), onPressed: preview),
           ActionChip(label: const Text('تصميم تلقائي'), onPressed: design),
         ]),
-        texts('الأذكار', Icons.auto_awesome, duas),
+        Expanded(child: DefaultTabController(length: 5, child: Column(children: [
+const TabBar(isScrollable: true, tabs: [Tab(text: 'النص والقرآن'), Tab(text: 'الملصقات'), Tab(text: 'الخلفيات'), Tab(text: 'الشكل'), Tab(text: 'الخط')]),
+Expanded(child: TabBarView(children: [
+ListView(padding: const EdgeInsets.all(12), children: [
+texts('الأذكار', Icons.auto_awesome, duas),
         texts('الآيات', Icons.menu_book, ready),
         texts('التهاني', Icons.celebration, greetings),
         Card(child: ListTile(leading: const Icon(Icons.star), title: Text(tl('آيات مقترحة')), trailing: const Icon(Icons.chevron_left), onTap: () async {
@@ -353,15 +373,42 @@ class _StudioState extends State<Studio> {
           for (final (name, words, picture) in occasions) ActionChip(label: Text(name), onPressed: () => design(words, picture)),
           for (final (name, words, _) in occasions) OutlinedButton(onPressed: () => collection(words), child: Text('مجموعة $name')),
         ]),
-        group('المقاس', Icons.aspect_ratio, [
-          for (final n in shapes.keys) ChoiceChip(label: Text(n), selected: shape == n, onSelected: (_) => setState(() => shape = n)),
-          if (shape == 'مخصص') Slider(value: custom, min: .45, max: 2, onChanged: (v) => setState(() => custom = v)),
+        OutlinedButton(
+            onPressed: () async {
+              final v = await ask(context, 'اكتب النص ومصدره');
+              if (v != null) setState(() => text = v);
+            },
+            child: Text(tl('اكتب نصك'))),
+        
+]),
+ListView(padding: const EdgeInsets.all(12), children: [
+group('اضغط الملصق لتحديده، واسحبه لتحريكه', Icons.emoji_emotions, [
+          for (final e in '🌙 🌛 🌜 ⭐ 🌟 ✨ 💫 🌠 🌌 🏮 🕯️ 🪔 🕌 🕋 📿 📖 🤲 🧎 🌴 🥛 🍵 ☕ 🍲 🥣 🍯 🍞 🥖 🌹 🌷 🌸 🌺 🌻 💐 🍃 🌿 🕊️ 🦋 🐪 🐫 🏜️ ⛰️ 🌅 🌄 🌃 ☀️ ☁️ 🌧️ ❄️ 🌈 💧 🔥 🎉 🎊 🎁 🎈 🍬 🍭 🧁 💚 💛 🤍 ❤️ 💜 ۞ ۩ ✦ ❖ ✿ ❀ ❁ ﷺ ﷻ ﷽'.split(' ')) TextButton(onPressed: () => setState(() => stickers = [...stickers, (e, Alignment.topCenter, 1.0)]), child: Text(e, style: const TextStyle(fontSize: 24))),
+          for (final id in const ['d4', 'd0', 'd1', 'd2', 'd3']) IconButton(iconSize: 40, onPressed: () => setState(() => stickers = [...stickers, (id, Alignment.topCenter, 1.0)]), icon: SizedBox(width: 32, height: 40, child: FittedBox(child: sticker(id)))),
         ]),
-        group('الملصقات (دوس مرتين للحذف)', Icons.emoji_emotions, [
-          for (final e in const ['🌙', '⭐', '✨', '🏮', '🕌', '🕋', '📿', '🌴', '🌹', '۞']) TextButton(onPressed: () => setState(() => stickers = [...stickers, (e, Alignment.topCenter)]), child: Text(e, style: const TextStyle(fontSize: 24))),
-          for (final id in const ['d0', 'd1', 'd2', 'd3']) IconButton(iconSize: 40, onPressed: () => setState(() => stickers = [...stickers, (id, Alignment.topCenter)]), icon: SizedBox(width: 32, height: 40, child: FittedBox(child: sticker(id)))),
+        
+]),
+ListView(padding: const EdgeInsets.all(12), children: [
+FilledButton.icon(icon: const Icon(Icons.wallpaper), label: const Text('الخلفيات'), onPressed: () async {
+          final a = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const Wallpapers(pick: true)));
+          if (a == null) return;
+          final data = await rootBundle.load(a);
+          if (mounted) setState(() { photo = data.buffer.asUint8List(); dim = .3; });
+        }),
+        if (photo != null) Slider(value: dim, max: .85, label: 'تعتيم الخلفية', onChanged: (v) => setState(() => dim = v)),
+        Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
+          ActionChip(avatar: const Icon(Icons.photo), label: Text(tl('خلفية من الموبايل')), onPressed: () async {
+            final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1200);
+            if (f == null) return;
+            final bytes = await f.readAsBytes();
+            if (mounted) setState(() => photo = bytes);
+          }),
+          if (photo != null) ActionChip(label: Text(tl('إزالة الخلفية')), onPressed: () => setState(() => photo = null)),
         ]),
-        group('الشكل والزخرفة', Icons.palette, [
+        
+]),
+ListView(padding: const EdgeInsets.all(12), children: [
+group('الشكل والزخرفة', Icons.palette, [
           for (final o in ornaments) ChoiceChip(label: Text(o.isEmpty ? 'بلا رمز' : o), selected: ornament == o, onSelected: (_) => setState(() => ornament = o)),
           for (final (i, n) in patterns.indexed) ChoiceChip(label: Text(n), selected: art == i, onSelected: (_) => setState(() => art = i)),
           for (final (i, n) in frames.indexed) ChoiceChip(label: Text('إطار $n'), selected: frame == i, onSelected: (_) => setState(() => frame = i)),
@@ -369,7 +416,14 @@ class _StudioState extends State<Studio> {
           for (final (i, g) in gradients.indexed) IconButton(onPressed: () => setState(() => grad = i), icon: Container(width: 30, height: 30, decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: g)))),
           for (final c in colors) IconButton(icon: Icon(Icons.circle, color: c, size: 34), onPressed: () => setState(() { bg = c; grad = -1; })),
         ]),
-        group('الخط والكتابة', Icons.text_fields, [
+        group('المقاس', Icons.aspect_ratio, [
+          for (final n in shapes.keys) ChoiceChip(label: Text(n), selected: shape == n, onSelected: (_) => setState(() => shape = n)),
+          if (shape == 'مخصص') Slider(value: custom, min: .45, max: 2, onChanged: (v) => setState(() => custom = v)),
+        ]),
+        
+]),
+ListView(padding: const EdgeInsets.all(12), children: [
+group('الخط والكتابة', Icons.text_fields, [
           FilterChip(label: Text(tl('ظل للنص')), selected: shadow, onSelected: (v) => setState(() => shadow = v)),
           for (final c in inks) IconButton(icon: Icon(Icons.format_color_text, color: c), onPressed: () => setState(() => ink = c)),
           for (final (icon, a) in const [(Icons.format_align_right, TextAlign.right), (Icons.format_align_center, TextAlign.center), (Icons.format_align_justify, TextAlign.justify)])
@@ -388,25 +442,14 @@ class _StudioState extends State<Studio> {
               IconButton(icon: Icon(logoAt == a ? Icons.radio_button_checked : Icons.circle_outlined), onPressed: () => setState(() => logoAt = a)),
           ],
         ]),
-        if (photo != null) Slider(value: dim, max: .85, label: 'تعتيم الخلفية', onChanged: (v) => setState(() => dim = v)),
-        Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
-          ActionChip(avatar: const Icon(Icons.photo), label: Text(tl('خلفية من الموبايل')), onPressed: () async {
-            final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1200);
-            if (f == null) return;
-            final bytes = await f.readAsBytes();
-            if (mounted) setState(() => photo = bytes);
-          }),
-          if (photo != null) ActionChip(label: Text(tl('إزالة الخلفية')), onPressed: () => setState(() => photo = null)),
-        ]),
-        OutlinedButton(
-            onPressed: () async {
-              final v = await ask(context, 'اكتب النص ومصدره');
-              if (v != null) setState(() => text = v);
-            },
-            child: Text(tl('اكتب نصك'))),
-        FilledButton(onPressed: share, child: Text(tl('مشاركة كصورة'))),
+        
+]),
+])),
+]))),
+Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
+FilledButton(onPressed: share, child: Text(tl('مشاركة كصورة'))),
         OutlinedButton(onPressed: () => open(context, Forum(draft: text)), child: Text(tl('نشر النص في المنتدى'))),
-      ]))
+      ]),
       ]));
 }
 

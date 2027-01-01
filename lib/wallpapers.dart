@@ -64,19 +64,16 @@ class Fx extends StatefulWidget {
 }
 
 class _FxState extends State<Fx> {
-  bool splash = ramadanOn;
+  bool splash = true;
   @override
   Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
         widget.child,
         if (splash)
           IgnorePointer(child: TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: 1),
-              duration: const Duration(milliseconds: 2500),
+              duration: const Duration(milliseconds: 1100),
               onEnd: () => setState(() => splash = false),
-              child: Container(
-                  alignment: Alignment.center,
-                  color: const Color(0xFF2A1245),
-                  child: const Text('🌙\nرمضان كريم', textAlign: TextAlign.center, style: TextStyle(fontSize: 46, color: Color(0xFFFFE7A3), decoration: TextDecoration.none))),
+              child: Image.asset('assets/splash.jpg', fit: BoxFit.cover, cacheWidth: 720),
               builder: (_, v, child) => Opacity(opacity: v < .7 ? 1 : (1 - v) / .3, child: child))),
       ]);
 }

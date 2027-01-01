@@ -203,7 +203,7 @@ class _SideMenuState extends State<SideMenu> {
           DropdownButton<int>(
             isExpanded: true,
             value: prefs.getInt('theme') ?? 0,
-            items: [for (final (i, n) in const ['الحالي', 'الأخضر', 'القباب', 'الليلي'].indexed) DropdownMenuItem(value: i, child: Text(n))],
+            items: [for (final (i, n) in const ['الحالي', 'الأخضر', 'القباب', 'الليلي', 'رمضان: الفانوس', 'رمضان: ليلة القدر', 'رمضان: الإفطار', 'رمضان: السحور'].indexed) DropdownMenuItem(value: i, child: Text(n))],
             onChanged: (v) async { await prefs.setInt('theme', v!); changed(); },
           ),
           Text(tl('المحافظة أو العاصمة (بدل تحديد الموقع)')),

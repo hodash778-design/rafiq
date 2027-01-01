@@ -218,7 +218,7 @@ class Home extends StatelessWidget {
             const NavigationDestination(icon: Icon(Icons.forum), label: 'المنتدى'),
             const NavigationDestination(icon: Icon(Icons.mosque), label: 'الصلاة'),
           ]),
-      body: Stack(children: [CustomPaint(
+      body: Stack(children: [if ((prefs.getInt('theme') ?? 0) >= 4) Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: RamadanBg(prefs.getInt('theme')! - 4)))), CustomPaint(
           painter: (prefs.getBool('zk_on') ?? false) ? Zakhrafa() : null,
           child: ListView(padding: EdgeInsets.fromLTRB(12, ramadanOn ? 70 : 12, 12, 12), children: [
         const UpdateCheck(),
@@ -231,7 +231,7 @@ class Home extends StatelessWidget {
                 leading: const Icon(Icons.volunteer_activism),
                 title: Text(tl('التطبيق صدقة جارية، شاركه لتنال أجر الدلالة على الخير')),
                 onTap: () => launchUrl(Uri.https('wa.me', '/', {'text': 'جرّب تطبيق رفيق مسلم: قرآن وأذكار ومواقيت. انشره صدقة جارية.\n$appLink'}), mode: LaunchMode.externalApplication))),
-        if ((prefs.getInt('theme') ?? 0) == 0 && Theme.of(context).brightness == Brightness.light)
+        if (((prefs.getInt('theme') ?? 0) == 0 && Theme.of(context).brightness == Brightness.light) || prefs.getInt('theme') == 4 || prefs.getInt('theme') == 6)
         GridView.count(
           crossAxisCount: prefs.getInt('cols') ?? 3,
           childAspectRatio: (prefs.getInt('cols') ?? 3) == 4 ? .7 : .9,
