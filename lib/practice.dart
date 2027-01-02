@@ -138,6 +138,7 @@ class DailyVerse extends StatelessWidget {
 class Sources extends StatelessWidget {
   const Sources({super.key});
   static const items = [
+    ('مطوّر التطبيق', 'محمود شعبان عبد المجيد\nMahmoud Shaaban Abdel Meguid'),
     ('نص القرآن', 'مكتبة quran-json، ونص البحث والتصحيح من fawazahmed0/quran-api'),
     ('التفسير', 'التفسير الميسر من spa5k/tafsir_api'),
     ('الحديث', 'fawazahmed0/hadith-api، وAhmedBaset/hadith-json لمسند أحمد (مختارات) ورياض الصالحين والأدب المفرد'),

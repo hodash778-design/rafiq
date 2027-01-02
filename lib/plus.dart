@@ -1,4 +1,5 @@
 import 'lang.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'hsearch.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -55,7 +56,7 @@ class _BookState extends State<HadithBook> {
       ]));
 }
 
-// مساعد مبرمج مسبقًا، وليس ذكاءً اصطناعيًا
+// أوامر محلية + Gemini عند إضافة مفتاح
 class Rafiq extends StatefulWidget {
   const Rafiq({super.key});
   @override
@@ -66,8 +67,81 @@ class _RafiqState extends State<Rafiq> {
   String answer = 'أنا رفيق. اسألني: وصلت فين؟ فاضل كام؟ أو عن أي قسم.';
   Widget? target;
 
+  bool busy = false;
+  final history = <Map>[];
+  List<(String, Uri)> links = [];
+  Uri google(String q) => Uri.https('www.google.com', '/search', {'q': q});
+  void openUrl(Uri u) => launchUrl(u, mode: LaunchMode.externalApplication);
+
+  Future<Map?> call(String key, List contents, bool search) async {
+    final c = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+    try {
+      final r = await c.postUrl(Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent'));
+      r.headers.contentType = ContentType.json;
+      r.headers.set('x-goog-api-key', key);
+      r.add(utf8.encode(jsonEncode({
+        'systemInstruction': {'parts': [{'text': 'أنت «رفيق»، مساعد إسلامي ودود في تطبيق رفيق مسلم، طوّره محمود شعبان عبد المجيد (Mahmoud Shaaban Abdel Meguid). أجب بالعربية باختصار ودقة. لا تؤلف آيات أو أحاديث، واذكر المصدر. لا تُفتِ في المسائل الخاصة بل أحل إلى أهل العلم. إن لم تعرف فقل لا أعرف.'}]},
+        'contents': contents,
+        if (search) 'tools': [{'google_search': {}}],
+      })));
+      final res = await r.close().timeout(const Duration(seconds: 45));
+      final body = await res.transform(utf8.decoder).join();
+      return res.statusCode == 200 ? jsonDecode(body) as Map : null;
+    } catch (_) {
+      return null;
+    } finally {
+      c.close();
+    }
+  }
+
+  Future<void> ask(String text, String key) async {
+    if (busy) return;
+    setState(() { busy = true; answer = 'رفيق يفكر…'; target = null; links = []; });
+    final turn = {'role': 'user', 'parts': [{'text': text}]};
+    var d = await call(key, [...history, turn], true);
+    final searched = d != null;
+    d ??= await call(key, [...history, turn], false);
+    final cand = (d?['candidates'] as List?)?.firstOrNull as Map?;
+    final out = (cand?['content']?['parts'] as List?)?.map((p) => p['text'] ?? '').join() ?? '';
+    if (out.isNotEmpty) {
+      history.addAll([turn, {'role': 'model', 'parts': [{'text': out}]}]);
+      if (history.length > 10) history.removeRange(0, 2);
+    }
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      answer = out.isEmpty ? 'تعذر الرد. راجع الإنترنت والمفتاح.' : '$out${searched ? '' : '\n\n(إجابة بدون بحث مباشر)'}';
+      links = [
+        for (final g in (cand?['groundingMetadata']?['groundingChunks'] as List? ?? []))
+          if (g['web'] != null) ('${g['web']['title']}', Uri.parse('${g['web']['uri']}')),
+        ('ابحث في جوجل', google(text)),
+      ];
+    });
+  }
+
+  Future<void> setKey() async {
+    final c = TextEditingController(text: prefs.getString('gkey'));
+    final v = await showDialog<String>(
+        context: context,
+        builder: (d) => AlertDialog(
+              title: const Text('مفتاح Gemini'),
+              content: TextField(controller: c, obscureText: true),
+              actions: [
+                TextButton(onPressed: () => openUrl(Uri.parse('https://aistudio.google.com/apikey')), child: const Text('احصل على مفتاح')),
+                TextButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: const Text('حفظ')),
+              ],
+            ));
+    if (v != null) await prefs.setString('gkey', v);
+  }
+
   void reply(String text) {
     final q = bare(text);
+    final key = prefs.getString('gkey') ?? '';
+    links = [('ابحث في جوجل', google(text))];
+    if (key.isNotEmpty && !['وصلت', 'فاضل'].any((w) => q.contains(bare(w)))) {
+      ask(text, key);
+      return;
+    }
     if (q.contains(bare('حديث'))) {
       open(context, HadithSearch(text.replaceAll('حديث', '').replaceAll('عن ', '')));
       return;
@@ -121,8 +195,13 @@ class _RafiqState extends State<Rafiq> {
   Widget build(BuildContext context) => page(
       'رفيق',
       ListView(padding: const EdgeInsets.all(16), children: [
-        Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(answer, style: const TextStyle(fontSize: 18, height: 1.8)))),
+        Image.asset('assets/rafiq.png', height: 220),
+        if (busy) const LinearProgressIndicator(),
+        Card(child: Padding(padding: const EdgeInsets.all(16), child: SelectableText(answer, style: const TextStyle(fontSize: 18, height: 1.8)))),
         if (target != null) FilledButton(onPressed: () => open(context, target!), child: Text(tl('افتح'))),
+        for (final (t, u) in links) TextButton.icon(icon: const Icon(Icons.search), label: Text(t), onPressed: () => openUrl(u)),
+        TextButton.icon(icon: const Icon(Icons.key), label: const Text('تفعيل الذكاء الاصطناعي'), onPressed: setKey),
+        const Text('عند التفعيل تُرسل أسئلتك إلى Google. قد يخطئ الذكاء الاصطناعي، فراجع أهل العلم.', style: TextStyle(fontSize: 12)),
         TextField(onSubmitted: reply, decoration: InputDecoration(labelText: tl('اكتب سؤالك'))),
         Wrap(spacing: 8, children: [for (final t in ['وصلت فين؟', 'تسبيح', 'قارئ', 'حكم', 'دعاء']) ActionChip(label: Text(t), onPressed: () => reply(t))]),
       ]));

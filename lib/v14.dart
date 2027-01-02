@@ -1,3 +1,4 @@
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'lang.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -175,14 +176,27 @@ Future<List<String>> _tips() async {
 Future<void> scheduleTips(bool on) async {
   await initNotes();
   await clear(500, 40);
+  await clear(5000, 140);
   if (on && await allowed()) {
     // ترتيب عشوائي ثابت ومؤشر محفوظ: لا تتكرر رسالة حتى تنتهي القائمة كلها
     final all = await _tips();
-    var next = prefs.getInt('tipIndex') ?? 0;
-    for (var i = 0; i < 2; i++) {
-      await at(500 + i, DateTime.now().add(Duration(minutes: 55 * (i + 1))), 'رفيق مسلم', all[next++ % all.length], next.isEven ? 'bird_calm_a' : 'bird_calm_b', next.isEven ? 'bird' : 'bird2');
+    // مواعيد عشوائية (55-120 دقيقة) من 7 صباحًا إلى 11 مساءً، تتكرر كل أسبوع دون فتح التطبيق
+    // البذرة محفوظة حتى لا تتغير المواعيد عند فتح التطبيق
+    final seed = prefs.getInt('tipSeed') ?? Random().nextInt(1 << 30);
+    await prefs.setInt('tipSeed', seed);
+    final r = Random(seed), now = DateTime.now();
+    var n = 0;
+    for (var day = 1; day <= 7; day++) {
+      for (var m = 420 + r.nextInt(60); m < 1380; m += 55 + r.nextInt(66)) {
+        var d = (day - now.weekday) % 7;
+        if (!DateTime(now.year, now.month, now.day + d, 0, m).isAfter(now)) d += 7;
+        final odd = n.isOdd;
+        await at(5000 + n, DateTime(now.year, now.month, now.day + d, 0, m), 'رفيق مسلم', all[n % all.length], odd ? 'bird_calm_a' : 'bird_calm_b', odd ? 'bird' : 'bird2', DateTimeComponents.dayOfWeekAndTime);
+        n++;
+      }
     }
-    await prefs.setInt('tipIndex', next);
+  } else {
+    await prefs.remove('tipSeed');
   }
   await prefs.setBool('tips', on);
 }

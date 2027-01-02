@@ -149,13 +149,15 @@ class _MushafState extends State<Mushaf> {
   }
 
   Widget sheet(List quran, List starts, int p) {
+    final style = prefs.getInt('mstyle') ?? 0;
+    final ink = style == 3 ? const Color(0xFFF0E4C0) : Colors.black;
     var c = starts[p][0] as int, v = starts[p][1] as int;
     final end = p + 1 < starts.length ? starts[p + 1] : [115, 1];
     final blocks = <Widget>[];
     var spans = <InlineSpan>[];
     void flush() {
       if (spans.isEmpty) return;
-      blocks.add(Text.rich(TextSpan(children: spans), textAlign: TextAlign.justify, style: const TextStyle(fontFamily: 'AmiriQuran', fontSize: 23, height: 2.2, color: Colors.black)));
+      blocks.add(Text.rich(TextSpan(children: spans), textAlign: TextAlign.justify, style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 23, height: 2.2, color: ink)));
       spans = [];
     }
 
@@ -163,9 +165,9 @@ class _MushafState extends State<Mushaf> {
       final verses = quran[c - 1]['verses'] as List;
       if (v == 1) {
         flush();
-        blocks.add(Text('سورة ${quran[c - 1]['name']}', textAlign: TextAlign.center, style: const TextStyle(fontFamily: 'AmiriQuran', fontSize: 24, color: Colors.black)));
+        blocks.add(Text('سورة ${quran[c - 1]['name']}', textAlign: TextAlign.center, style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 24, color: ink)));
         if (c != 1 && c != 9) {
-          blocks.add(Text(tl('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ'), textAlign: TextAlign.center, style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 22, color: Colors.black)));
+          blocks.add(Text(tl('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ'), textAlign: TextAlign.center, style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 22, color: ink)));
         }
       }
       final sn = c, an = v;
@@ -176,8 +178,8 @@ class _MushafState extends State<Mushaf> {
       }
     }
     flush();
-    blocks.add(Text('${p + 1}', textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54)));
-    return Container(color: const Color(0xFFFFFDF5), constraints: BoxConstraints(minHeight: MediaQuery.of(context).size.height - 110), key: keys.putIfAbsent(p, GlobalKey.new), padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: blocks));
+    blocks.add(Text('${p + 1}', textAlign: TextAlign.center, style: TextStyle(color: ink.withValues(alpha: .6))));
+    return CustomPaint(key: keys.putIfAbsent(p, GlobalKey.new), foregroundPainter: PageFrame(style), child: Container(color: mushafStyles[style].$2, constraints: BoxConstraints(minHeight: MediaQuery.of(context).size.height - 110), padding: const EdgeInsets.fromLTRB(24, 26, 24, 26), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: blocks)));
   }
 
   @override
@@ -191,7 +193,12 @@ class _MushafState extends State<Mushaf> {
         final marked = marks.contains('$current');
         return Scaffold(
           appBar: full ? null : AppBar(title: Text('صفحة ${current + 1}'), actions: [
-            IconButton(icon: const Icon(Icons.fullscreen), tooltip: tl('صفحة كاملة'), onPressed: () => setState(() => full = true)),
+            IconButton(icon: const Icon(Icons.auto_stories), tooltip: 'شكل المصحف', onPressed: () {
+          final n = ((prefs.getInt('mstyle') ?? 0) + 1) % 4;
+          setState(() => prefs.setInt('mstyle', n));
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(mushafStyles[n].$1), duration: const Duration(seconds: 1)));
+        }),
+        IconButton(icon: const Icon(Icons.fullscreen), tooltip: tl('صفحة كاملة'), onPressed: () => setState(() => full = true)),
             PopupMenuButton<int>(
                 icon: const Icon(Icons.menu_book),
                 tooltip: tl('السور'),
@@ -262,4 +269,31 @@ class _MushafState extends State<Mushaf> {
                                               child: SizedBox(width: MediaQuery.of(context).size.width * 1.15, child: sheet(quran, starts, p))))))))),
         );
       });
+}
+
+const mushafStyles = [('مصحف المدينة', Color(0xFFFFF9E8)), ('الطبعة الأميرية', Color(0xFFF1E2BC)), ('المصحف المذهّب', Color(0xFFFFFDF6)), ('المصحف الليلي', Color(0xFF111A17))];
+
+class PageFrame extends CustomPainter {
+  final int style;
+  const PageFrame(this.style);
+  @override
+  void paint(Canvas c, Size s) {
+    void line(double d, Color color, double w) => c.drawRect((Offset.zero & s).deflate(d), Paint()..style = PaintingStyle.stroke..strokeWidth = w..color = color);
+    const gold = Color(0xFFC9A227), green = Color(0xFF1F7A55), navy = Color(0xFF173A6A);
+    if (style == 0) {
+      line(8, green, 7); line(3, gold, 1.5); line(14, gold, 1.5);
+    } else if (style == 1) {
+      line(6, Colors.black87, 3.5); line(12, Colors.black87, 1); line(16, Colors.black45, .5);
+    } else if (style == 2) {
+      line(9, navy, 12); line(2, gold, 2); line(16, gold, 2);
+      final p = Paint()..color = gold;
+      for (var x = 9.0; x < s.width; x += 22) { c.drawCircle(Offset(x, 9), 3, p); c.drawCircle(Offset(x, s.height - 9), 3, p); }
+      for (var y = 31.0; y < s.height - 20; y += 22) { c.drawCircle(Offset(9, y), 3, p); c.drawCircle(Offset(s.width - 9, y), 3, p); }
+    } else {
+      line(8, gold, 1.5); line(13, gold.withValues(alpha: .4), .8);
+    }
+  }
+
+  @override
+  bool shouldRepaint(PageFrame old) => old.style != style;
 }
